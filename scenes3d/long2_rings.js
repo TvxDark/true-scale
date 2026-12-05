@@ -400,7 +400,7 @@ function render(t) {
     case "ancient_tease": case "ord_card": case "ord_doubt": {
       space(0); ancientOn(0.6 + t * 0.02); ER.set(TEX.ancient); ringU.gain.value = 1.9; const th = 0.9; setSun(dirFrom(th, 10)); w.sunSprite.scale.setScalar(70);
       if (sh === "ord_doubt") ringU.alphaMul.value = lerp(1, 0.45, ease(k));
-      if (sh === "ord_card") { w.place(V3(0, 0, 0), dirFrom(th - 0.6 + 0.1 * k, lerp(16, 13, ease(k))), lerp(8.2, 7.4, easeOut(k)), 560, 0.05); shiftCam(-1.7); break; }
+      if (sh !== "ord_doubt") { w.place(V3(0, 0, 0), dirFrom(th - 0.6 + 0.1 * k, lerp(16, 13, ease(k))), lerp(8.2, 7.4, easeOut(k)), 560, 0.05); if (sh === "ord_card") shiftCam(-1.7); break; }
       w.place(V3(0, 0, 0), dirFrom(th + Math.PI - 0.42 + 0.1 * k, lerp(14, 11, ease(k))), lerp(8.2, 7.2, easeOut(k)), 560, 0.1); break; }
     case "shadow_tease": case "shadow_card": case "shadow_climate": {
       space(1.35 + t * 0.02); const th = 0.55; setSun(dirFrom(th, -23.4));

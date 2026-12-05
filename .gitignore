@@ -44,3 +44,4 @@ _fake/
 
 # backup of the first voice pass (used to re-voice only edited lines)
 long*/_v1/
+long*/_v2/

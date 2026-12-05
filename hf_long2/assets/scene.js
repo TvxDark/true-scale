@@ -499,6 +499,9 @@ function render(t) {
     case "g_day": {
       const g = groundView(40.7, -74.0, lerp(170, 190, k), 16, 82, "ny"); setSun(sunAt(g, 215, 32)); ER.set(TEX.rock); ringU.gain.value = 1.5;
       skyU.day.value = 1; skySun.visible = true; skySun.position.copy(w.SUN).multiplyScalar(400); GROUND.style.setProperty("--gc", "#2b3546"); break; }
+    case "g_dusk": {                                     // just after sunset: the ground is dark, the rings high above are still in sunlight
+      const g = groundView(40.7, -74.0, lerp(206, 186, ease(k)), lerp(12, 17, ease(k)), 84, "ny"); setSun(sunAt(g, 240, lerp(-3, -7, k))); ER.set(TEX.rock); ringU.gain.value = 1.7;
+      GROUND.style.setProperty("--gc", "#05060b"); break; }
     case "g_night": case "g_night_shadow": case "astro_sky": {
       const a = sh === "g_night", c = sh === "astro_sky";
       const g = groundView(40.7, -74.0, a ? lerp(160, 185, ease(k)) : 180, a ? lerp(8, 15, ease(k)) : 15, 84, c ? "obs" : "ny");

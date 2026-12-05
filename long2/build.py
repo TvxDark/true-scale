@@ -39,7 +39,7 @@ CHARTS = {  # seg -> (until seg, title, rows[(label, value, text)], max, highlig
 NOTES = {"m1": "true relative scale and distance", "m2": "true relative scale and distance", "m4": "Roche limit for a fluid body of Moon density",
          "m9": "true relative scale", "m10": "Saturn's ring structure scaled to Earth · hypothetical", "m14": "illustration",
          "v2": "simulated view · rock rings scaled from Saturn's", "v4": "simulated view", "v13": "Earth's shadow on the rings: computed from geometry",
-         "w2": "ring shadow computed from geometry", "w4": "noon, December solstice", "w5": "Cairo, noon, December · simulated",
+         "w2": "ring shadow computed from geometry", "w4": "noon, December solstice", "v11b": "illustration", "o2b": "illustration", "m10c": "illustration", "w5": "Cairo, noon, December · simulated",
          "l2": "orbit sizes to scale", "l5": "illustrative path", "l6": "illustration",
          "d2": "Ordovician Earth: illustration, continents schematic", "d4": "Tomkins, Martin & Cawood 2024, Earth and Planetary Science Letters",
          "d5": "crater positions schematic", "d7": "artist's impression of the proposed ring", "d9": "Hirnantian glaciation · ring link is speculative",

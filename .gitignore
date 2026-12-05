@@ -27,3 +27,7 @@ research/
 AFTERHOUR_ANALYSIS.md
 UPLOAD.md
 final_long/*_upload_text.md
+
+# Render scratch while a render runs
+final3d/work-*/
+final3d/.*hf-transaction*/

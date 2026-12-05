@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["three"] = new Promise((r) => (window.__threeReady = r));
+      window.__CUTS = [0, 3.622, 6.649, 9.594, 12.011, 14.791, 18.112, 20.968, 23.152, 26.452, 27.507, 31.113, 32.456, 35.55, 40.417, 43.3, 45.82]; window.__HIT = 2.837; window.__HIT2 = 17.952;
+    </script>
+    <style>
+      #wm { position: absolute; top: 166px; right: 40px; z-index: 6; display: flex; align-items: center; gap: 10px;
+            padding: 9px 20px 9px 14px; border-radius: 999px; background: rgba(0,0,0,0.38);
+            font-family: 'Inter', sans-serif; font-weight: 800; font-size: 32px; letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.92); text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+      #wm .wm-dot { width: 16px; height: 16px; border-radius: 50%; background: #FFD60A; box-shadow: 0 0 10px rgba(255,214,10,0.8); }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .ov { position: absolute; left: 0; width: 100%; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; color: #fff; }
+      .ttl { top: 280px; font-size: 68px; letter-spacing: -1px; line-height: 1.05; text-shadow: 0 4px 24px rgba(0,0,0,.85); }
+      .ttl.big { font-size: 96px; top: 260px; }
+      .ttl.num { font-size: 84px; font-variant-numeric: tabular-nums; }
+      .sub { top: 372px; font-size: 42px; font-weight: 700; color: #9fd8ff; text-shadow: 0 3px 16px rgba(0,0,0,.9); }
+      .pill { display: inline-block; padding: 14px 36px; border-radius: 999px; background: #ffd60a; color: #0b0d1a; font-size: 64px; text-shadow: none; }
+      .pill.green { background: #3ee07a; } .pill.orange { background: #ff8c3c; } .pill.cyan { background: #4cc9f0; font-size: 52px; }
+      .stamp { display: inline-block; padding: 10px 34px; border: 6px solid #ffd60a; border-radius: 18px; color: #ffd60a; font-size: 76px; background: rgba(0,0,0,.35); }
+      .y { color: #ffd60a; } .g { color: #5dff9a; } .c { color: #4cc9f0; }
+      .lab3d { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 38px "Inter", sans-serif; color: #fff; text-shadow: 0 2px 12px #000; opacity: 0; }
+      #marker { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; border: 5px solid #ffd60a; border-radius: 50%;
+                box-shadow: 0 0 18px rgba(255,214,10,.8); opacity: 0; }
+      #marker-label { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 40px "Inter", sans-serif; color: #ffd60a; text-shadow: 0 2px 12px #000; opacity: 0; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+      #ladder { position: absolute; left: 150px; top: 300px; width: 780px; opacity: 0; }
+      #ladder .row { display: flex; justify-content: space-between; font: 900 50px "Inter", sans-serif; color: #fff; padding: 6px 26px; margin-bottom: 8px;
+                     border-radius: 16px; opacity: 0; text-shadow: 0 2px 12px #000; }
+      #ladder .row .tm { color: #ffd60a; }
+      #ladder .row.on { background: rgba(255,214,10,.18); box-shadow: inset 0 0 0 3px #ffd60a; }
+      #clock { position: absolute; left: 425px; top: 380px; opacity: 0; }
+      #eiffel { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0; }
+      #eiffel .lab, #ruler div#rlab { font: 900 34px "Inter", sans-serif; color: #fff; text-shadow: 0 2px 10px #000; white-space: nowrap; }
+      #ruler { position: absolute; left: 0; top: 0; opacity: 0; }
+      #rline { position: absolute; height: 6px; background: #ffd60a; border-radius: 3px; box-shadow: 0 0 10px #000; }
+      #rlab { position: absolute; }
+      #credit { position: absolute; bottom: 600px; width: 100%; text-align: center; font: 600 22px "Inter", sans-serif; color: rgba(255,255,255,.3); }
+
+      .ttl.big { line-height: 1; }
+      .ttl.chip { font-size: 60px; }
+      .note { top: 1400px; font: 600 28px "Inter", sans-serif; color: rgba(255,255,255,.55); text-shadow: 0 2px 8px #000; }
+      .lab3d { font-size: 36px; background: rgba(0,0,0,.45); padding: 4px 14px; border-radius: 10px; }
+      #brk { position: absolute; left: 0; top: 0; height: 22px; border: 4px solid #ffd60a; border-bottom: none; opacity: 0; }
+      #brkT { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); font: 900 40px "Inter", sans-serif; color: #ffd60a; text-shadow: 0 2px 10px #000; white-space: nowrap; }
+
+      #stage { position: absolute; inset: 0; transform-origin: 50% 46%; }
+      #vig { position: absolute; inset: 0; pointer-events: none;
+             background: radial-gradient(ellipse 75% 62% at 50% 48%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="45.82" data-width="1080" data-height="1920">
+      <div id="stage">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+      <div id="lab1" class="lab3d" data-layout-ignore></div>
+      <div id="lab2" class="lab3d" data-layout-ignore></div>
+      <div id="lab3" class="lab3d" data-layout-ignore></div>
+      <div id="lab4" class="lab3d" data-layout-ignore></div>
+      <div id="brk" data-layout-ignore><span id="brkT"></span></div>
+      <div id="marker" data-layout-ignore></div>
+      <div id="marker-label" data-layout-ignore></div>
+      </div>
+      <div id="vig" data-layout-ignore></div>
+
+      <div id="t1" class="ov ttl clip" data-start="0.000" data-duration="3.52" style="top:250px"><div id="t1i">NASA HIT AN ASTEROID</div></div>
+      <div id="t1b" class="ov ttl big clip" data-start="2.837" data-duration="0.68" style="top:335px;font-size:104px"><div id="t1bi"><span class="y">ON PURPOSE.</span></div></div>
+      <div id="t2" class="ov ttl clip" data-start="3.722" data-duration="2.83" style=""><div id="t2i"><span class="y">4 YEARS</span> LATER…</div></div>
+      <div id="t3" class="ov ttl clip" data-start="6.749" data-duration="2.75" style=""><div id="t3i">DIMORPHOS</div></div>
+      <div id="t4" class="ov ttl clip" data-start="9.694" data-duration="2.22" style="font-size:60px"><div id="t4i">PARENT ASTEROID <span class="y">5×</span> BIGGER</div></div>
+      <div id="t5" class="ov ttl clip" data-start="12.111" data-duration="2.58" style=""><div id="t5i">NASA'S <span class="y">DART</span></div></div>
+      <div id="t5b" class="ov sub clip" data-start="12.361" data-duration="2.33" style=""><div id="t5bi">SEPT 26, 2022 · 11 MILLION km AWAY</div></div>
+      <div id="t6" class="ov ttl num clip" data-start="14.891" data-duration="2.97" style=""><div id="t6i"><span class="y"><span id=spd>0</span></span> km/h</div></div>
+      <div id="t6b" class="ov sub clip" data-start="15.141" data-duration="2.72" style=""><div id="t6bi">IMPACT SPEED · NO BRAKES</div></div>
+      <div id="t7" class="ov ttl clip" data-start="18.212" data-duration="2.04" style=""><div id="t7i">GOAL: <span class="y">PUSH IT</span></div></div>
+      <div id="t7b" class="ov ttl clip" data-start="20.357" data-duration="0.51" style=""><div id="t7bi"><span class="pill green">IT WORKED ✓</span></div></div>
+      <div id="t8" class="ov ttl num clip" data-start="21.068" data-duration="1.98" style=""><div id="t8i">ORBIT <span class="y"><span id=mins>−0 MIN</span></span></div></div>
+      <div id="t8b" class="ov sub clip" data-start="21.318" data-duration="1.73" style=""><div id="t8bi">11 h 55 m → 11 h 22 m</div></div>
+      <div id="t9" class="ov ttl clip" data-start="23.252" data-duration="3.10" style=""><div id="t9i">ESA'S <span class="y">HERA</span></div></div>
+      <div id="t9b" class="ov sub clip" data-start="23.502" data-duration="2.85" style=""><div id="t9bi">FIRST CLOSE-UP · NOV 2026</div></div>
+      <div id="t10" class="ov ttl clip" data-start="26.492" data-duration="0.91" style=""><div id="t10i"><span class="pill orange">IT'S A MESS</span></div></div>
+      <div id="t11" class="ov ttl clip" data-start="27.607" data-duration="3.41" style=""><div id="t11i"><span class="y">STADIUM-SIZE</span> CRATER</div></div>
+      <div id="t11b" class="ov sub clip" data-start="27.857" data-duration="3.16" style=""><div id="t11bi">ACROSS THE WHOLE FACE</div></div>
+      <div id="t12" class="ov ttl big clip" data-start="31.213" data-duration="1.14" style=""><div id="t12i"><span class="y">TUMBLING</span></div></div>
+      <div id="t13" class="ov ttl clip" data-start="32.556" data-duration="2.89" style=""><div id="t13i"><span class="y">HUNDREDS</span> OF BOULDERS</div></div>
+      <div id="t13b" class="ov sub clip" data-start="32.806" data-duration="2.64" style=""><div id="t13bi">NOW ORBITING THE PAIR</div></div>
+      <div id="t14a" class="ov ttl chip clip" data-start="37.045" data-duration="3.27" style="top:240px"><div id="t14ai">✓ CRATER</div></div>
+      <div id="t14b" class="ov ttl chip clip" data-start="37.453" data-duration="2.86" style="top:330px"><div id="t14bi">✓ NEW SHAPE</div></div>
+      <div id="t14c" class="ov ttl chip clip" data-start="38.361" data-duration="1.96" style="top:420px"><div id="t14ci">✓ REST UNCHANGED</div></div>
+      <div id="t14d" class="ov ttl clip" data-start="39.483" data-duration="0.83" style="top:530px"><div id="t14di"><span class="pill">ALL THREE</span></div></div>
+      <div id="t15" class="ov ttl clip" data-start="40.517" data-duration="2.68" style=""><div id="t15i"><span class="y">PLANETARY</span> DEFENSE</div></div>
+      <div id="t15b" class="ov sub clip" data-start="40.767" data-duration="2.43" style=""><div id="t15bi">HUMANITY'S FIRST REAL TEST</div></div>
+      <div id="t16" class="ov ttl clip" data-start="43.400" data-duration="2.42" style="top:250px"><div id="t16i">WOULD IT</div></div>
+      <div id="t16b" class="ov ttl big clip" data-start="43.500" data-duration="2.32" style="top:335px;font-size:104px"><div id="t16bi"><span class="y">SAVE US?</span></div></div>
+      <div id="n1" class="ov note clip" data-start="20.968" data-duration="2.18" style=""><div id="n1i">orbit change exaggerated to be visible</div></div>
+      <div id="n2" class="ov note clip" data-start="26.452" data-duration="9.10" style=""><div id="n2i">illustration based on ESA Hera images (Nov 2026)</div></div>
+      <div id="n3" class="ov note clip" data-start="32.456" data-duration="3.09" style="top:1440px"><div id="n3i">boulders enlarged to be visible</div></div>
+
+      <div id="wm" data-layout-ignore><span class="wm-dot"></span>@TrueScale-HQ</div>
+      <div id="flash" data-layout-ignore></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="45.82"
+           data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 5"></div>
+
+      <audio id="voice" class="clip" src="assets/voice.wav" data-start="0" data-duration="45.52" data-track-index="3" data-volume="1"></audio>
+      <audio id="sfx-wh1" class="clip" src="assets/sfx/whoosh.mp3" data-start="3.590" data-duration="0.57" data-track-index="10" data-volume="0.3"></audio>
+      <audio id="sfx-wh2" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="6.402" data-duration="0.7" data-fade-out="0.2" data-track-index="11" data-volume="0.26"></audio>
+      <audio id="sfx-wh3" class="clip" src="assets/sfx/whoosh.mp3" data-start="9.562" data-duration="0.57" data-track-index="12" data-volume="0.3"></audio>
+      <audio id="sfx-wh4" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="11.764" data-duration="0.7" data-fade-out="0.2" data-track-index="13" data-volume="0.26"></audio>
+      <audio id="sfx-wh5" class="clip" src="assets/sfx/whoosh.mp3" data-start="14.759" data-duration="0.57" data-track-index="14" data-volume="0.3"></audio>
+      <audio id="sfx-wh6" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="17.865" data-duration="0.7" data-fade-out="0.2" data-track-index="15" data-volume="0.26"></audio>
+      <audio id="sfx-wh7" class="clip" src="assets/sfx/whoosh.mp3" data-start="20.936" data-duration="0.57" data-track-index="16" data-volume="0.3"></audio>
+      <audio id="sfx-wh8" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="22.905" data-duration="0.7" data-fade-out="0.2" data-track-index="17" data-volume="0.26"></audio>
+      <audio id="sfx-wh10" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="27.260" data-duration="0.7" data-fade-out="0.2" data-track-index="18" data-volume="0.26"></audio>
+      <audio id="sfx-wh11" class="clip" src="assets/sfx/whoosh.mp3" data-start="31.081" data-duration="0.57" data-track-index="19" data-volume="0.3"></audio>
+      <audio id="sfx-wh12" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="32.209" data-duration="0.7" data-fade-out="0.2" data-track-index="20" data-volume="0.26"></audio>
+      <audio id="sfx-wh13" class="clip" src="assets/sfx/whoosh.mp3" data-start="35.518" data-duration="0.57" data-track-index="21" data-volume="0.3"></audio>
+      <audio id="sfx-wh14" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="40.170" data-duration="0.7" data-fade-out="0.2" data-track-index="22" data-volume="0.26"></audio>
+      <audio id="sfx-wh15" class="clip" src="assets/sfx/whoosh.mp3" data-start="43.268" data-duration="0.57" data-track-index="23" data-volume="0.3"></audio>
+      <audio id="sfx-riser" class="clip" src="assets/sfx/riser.mp3" data-media-start="0.4" data-start="23.852" data-duration="2.6" data-fade-in="0.8" data-track-index="24" data-volume="0.1"></audio>
+      <audio id="sfx-impact" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="26.440" data-duration="2.1" data-track-index="25" data-volume="0.26"></audio>
+      <audio id="sfx-hit" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="2.797" data-duration="2.5" data-track-index="26" data-volume="0.34"></audio>
+      <audio id="sfx-hit2" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="17.922" data-duration="1.6" data-track-index="27" data-volume="0.2"></audio>
+      <audio id="sfx-spark" class="clip" src="assets/sfx/sparkle.mp3" data-start="20.357" data-duration="1.2" data-track-index="28" data-volume="0.14"></audio>
+      <audio id="sfx-spark2" class="clip" src="assets/sfx/sparkle.mp3" data-start="39.483" data-duration="1.2" data-track-index="29" data-volume="0.14"></audio>
+      <audio id="music" class="clip" src="assets/music.wav" data-start="0" data-duration="45.82" data-track-index="40" data-volume="1"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const T = [["#t1i", 0, 3.522], ["#t1bi", 2.837, 3.522], ["#t2i", 3.722, 6.549], ["#t3i", 6.749, 9.494], ["#t4i", 9.693999999999999, 11.911], ["#t5i", 12.110999999999999, 14.691], ["#t5bi", 12.360999999999999, 14.691], ["#t6i", 14.891, 17.862], ["#t6bi", 15.141, 17.862], ["#t7i", 18.212, 20.256999999999998], ["#t7bi", 20.357, 20.868], ["#t8i", 21.068, 23.052], ["#t8bi", 21.318, 23.052], ["#t9i", 23.252000000000002, 26.352], ["#t9bi", 23.502000000000002, 26.352], ["#t10i", 26.492, 27.407], ["#t11i", 27.607000000000003, 31.012999999999998], ["#t11bi", 27.857000000000003, 31.012999999999998], ["#t12i", 31.213, 32.356], ["#t13i", 32.556000000000004, 35.449999999999996], ["#t13bi", 32.806000000000004, 35.449999999999996], ["#t14ai", 37.045, 40.317], ["#t14bi", 37.453, 40.317], ["#t14ci", 38.361, 40.317], ["#t14di", 39.483, 40.317], ["#t15i", 40.517, 43.199999999999996], ["#t15bi", 40.767, 43.199999999999996], ["#t16i", 43.4, 45.82], ["#t16bi", 43.5, 45.82], ["#n1i", 20.968, 23.152], ["#n2i", 26.452, 35.55], ["#n3i", 32.456, 35.55]];
+      T.forEach(([sel, s, e], i) => {
+        if (s < 0.3) tl.fromTo(sel, { scale: 1.08 }, { scale: 1, duration: 0.7, ease: "power2.out" }, 0); else
+        tl.fromTo(sel, { opacity: 0, filter: "blur(10px)", scale: i % 2 ? 1.12 : 0.9 },
+                       { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.32, ease: "expo.out" }, s);
+        if (e < 45.77) tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power3.in" }, e - 0.18);
+      });
+      tl.fromTo("#flash", { opacity: 0.7 }, { opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, 26.452);
+      tl.fromTo("#flash", { opacity: 0.85 }, { opacity: 0, duration: 0.55, ease: "power2.out", immediateRender: false }, 2.837);
+      tl.fromTo("#flash", { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "power2.in", immediateRender: false }, 17.952);
+      tl.to("#flash", { opacity: 0, duration: 0.3, ease: "power2.out" }, 18.112);
+      tl.fromTo("#stage", { scale: 1.12 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 0);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 3.622);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 6.649);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 9.594);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 12.011);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 14.791);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 18.112);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 20.968);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 23.152);
+      tl.fromTo("#stage", { scale: 1.09 }, { scale: 1, duration: 0.7, ease: "power3.out", immediateRender: false }, 26.452);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 27.507);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 31.113);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 32.456);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 35.550);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 40.417);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 43.300);
+      tl.to("#stage", { x: 5.8, y: 13.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.452);
+      tl.to("#stage", { x: 0.8, y: -12.9, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.497);
+      tl.to("#stage", { x: -8.0, y: 5.0, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.542);
+      tl.to("#stage", { x: -6.5, y: -9.4, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.587);
+      tl.to("#stage", { x: -0.7, y: 6.2, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.632);
+      tl.to("#stage", { x: -2.0, y: -3.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.677);
+      tl.to("#stage", { x: 2.0, y: -1.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.722);
+      tl.to("#stage", { x: -3.1, y: -2.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.767);
+      tl.to("#stage", { x: 0.0, y: 1.5, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.812);
+      tl.to("#stage", { x: 1.4, y: -2.2, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 26.857);
+      tl.to("#stage", { x: 0, y: 0, scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 26.902);
+      tl.to("#stage", { x: 14.7, y: -10.8, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 2.837);
+      tl.to("#stage", { x: -2.0, y: -23.4, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 2.882);
+      tl.to("#stage", { x: 4.6, y: -3.8, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 2.927);
+      tl.to("#stage", { x: 11.3, y: -3.7, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 2.972);
+      tl.to("#stage", { x: 7.6, y: 0.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 3.017);
+      tl.to("#stage", { x: 4.4, y: 2.0, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 3.062);
+      tl.to("#stage", { x: -0.4, y: -4.5, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 3.107);
+      tl.to("#stage", { x: -2.0, y: -0.4, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 3.152);
+      tl.to("#stage", { x: -0.9, y: 0.7, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 3.197);
+      tl.to("#stage", { x: -2.2, y: -3.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 3.242);
+      tl.to("#stage", { x: 0, y: 0, scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 3.287);
+      window.__timelines["main"] = tl;
+    </script>
+    <script type="module" src="assets/scene.js"></script>
+  </body>
+</html>

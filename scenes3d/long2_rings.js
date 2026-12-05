@@ -390,10 +390,16 @@ function render(t) {
   const sh = S.shot;
   switch (sh) {
     // ------------------------------------------------ HOOK
-    case "ny_hook": case "ny_hook2": case "out_ny": case "g_ny": case "g_ny2": {
-      const a = sh === "ny_hook" || sh === "g_ny", yaw = sh === "ny_hook" ? lerp(150, 172, ease(k)) : sh === "ny_hook2" ? lerp(172, 196, ease(k)) : sh === "g_ny" ? lerp(200, 180, ease(k)) : lerp(180, 168, k);
-      const g = groundView(40.7, -74.0, yaw, sh === "ny_hook" ? lerp(15, 21, ease(k)) : 21, a ? 84 : 80, "ny");
-      setSun(sunAt(g, 255, -7)); void a; break; }
+    case "ny_hook": case "ny_reveal": case "ny_hook2": case "out_ny": case "g_ny": case "g_ny2": {
+      // hook: the same empty dusk sky, then the rings sweep in from the inner edge outward
+      const a = sh === "ny_hook" || sh === "ny_reveal" || sh === "g_ny";
+      const yaw = sh === "ny_hook" ? lerp(158, 164, k) : sh === "ny_reveal" ? lerp(164, 172, ease(k)) : sh === "ny_hook2" ? lerp(172, 196, ease(k)) : sh === "g_ny" ? lerp(200, 180, ease(k)) : lerp(180, 168, k);
+      const pitch = sh === "ny_hook" ? lerp(12, 15, k) : sh === "ny_reveal" ? lerp(15, 21, ease(k)) : 21;
+      const g = groundView(40.7, -74.0, yaw, pitch, a ? 84 : 80, "ny");
+      setSun(sunAt(g, 255, -7));
+      if (sh === "ny_hook") ringU.alphaMul.value = 0;
+      if (sh === "ny_reveal") { const f = ease(clamp((lt - 0.2) / 1.8)); ringU.alphaMul.value = f; ringU.rev.value = lerp(0, 1.06, f); }
+      break; }
     case "hero_spin": hero(t, 0.2 + 0.25 * k); break;
     case "hero_push": hero(t, 0.45 + 0.1 * k, { dist: lerp(10.4, 6.2, easeIn(k)) }); break;
     case "view_card": case "out_q": hero(t, lerp(0.3, 0.42, k), { dist: lerp(9.6, 9.0, k), sy: 560 }); break;

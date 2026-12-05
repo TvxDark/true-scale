@@ -1,5 +1,5 @@
 """Build hf_long2 (1920x1080 HyperFrames project): 3D scene + voice + captions + titles + chapter cards + charts + music + SFX."""
-import os, sys, json, shutil, subprocess, html, numpy as np
+import re, os, sys, json, shutil, subprocess, html, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT); sys.path.insert(0, HERE)
 import build_hf as B, render as R, fx_upgrade as FX
 from plan import SEG
@@ -74,6 +74,15 @@ CSS = """
       .lab3d { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 34px "Inter", sans-serif; color: #fff; text-shadow: 0 2px 12px #000, 0 0 3px #000; opacity: 0; }
       #lab1, #lab2 { color: #ffd60a; }
       #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+      #leak { position: absolute; inset: -10%; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+        background: radial-gradient(ellipse 38% 60% at 30% 40%, rgba(255,150,60,.85), rgba(255,90,40,0) 70%),
+                    radial-gradient(ellipse 30% 50% at 62% 55%, rgba(255,70,140,.55), rgba(255,70,140,0) 70%),
+                    radial-gradient(ellipse 22% 80% at 48% 50%, rgba(255,230,180,.6), rgba(255,230,180,0) 70%); }
+      .big .ch { display: inline-block; }
+      .big > div { position: relative; display: inline-block; overflow: hidden; padding: 70px 40px; margin: -70px -40px; }
+      .big .shine { position: absolute; left: 40px; top: 70px; white-space: pre; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
+        background: linear-gradient(100deg, rgba(255,255,255,0) 42%, rgba(255,255,255,.95) 50%, rgba(255,255,255,0) 58%) no-repeat;
+        background-size: 300% 100%; background-position: 150% 0; -webkit-background-clip: text; background-clip: text; }
       #wm { position: absolute; top: 34px; right: 36px; z-index: 6; display: flex; align-items: center; gap: 9px; padding: 7px 17px 7px 12px; border-radius: 999px;
             background: rgba(0,0,0,0.38); font: 800 24px 'Inter', sans-serif; color: rgba(255,255,255,0.9); text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
       #wm .wm-dot { width: 13px; height: 13px; border-radius: 50%; background: #FFD60A; box-shadow: 0 0 10px rgba(255,214,10,0.8); }
@@ -119,32 +128,42 @@ def rumble_sfx(path, secs=6, seed=8):
     tmp = path + ".raw"; st.astype(np.float32).tofile(tmp)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", tmp, path], check=True); os.remove(tmp)
 
+KEYW = set("""rings ring shadow moon ice age never empty real really chills apart torn monster dark darker darkened plunge crash
+craters crater asteroid twenty-one hundred thousand million billion roche saturn mars phobos quaoar uranus jupiter fantasy
+arch sky impossible wild crazy die dies dying fell fall falling rain earth's earth sun""".split())
+
+def is_key(w):
+    c = re.sub(r"[^a-z0-9'-]", "", w.lower())
+    return bool(re.search(r"\d", c)) or c in KEYW
+
 def captions_html(words, total):
-    groups = R.caption_chunks(words, maxw=4)
+    """2026 creator style: up to 3 words a line, each word pops in as it is spoken (blur-to-sharp rise with overshoot),
+       the spoken word glows yellow and swells; key words (numbers, names, big ideas) are bigger and stay yellow."""
+    groups = R.caption_chunks(words, maxw=3)
     out, js = [], []
     for gi, g in enumerate(groups):
-        s = max(0.1, words[g[0]]["s"] - 0.05)
-        nxt = words[groups[gi + 1][0]]["s"] - 0.05 if gi + 1 < len(groups) else total
-        e = min(words[g[-1]]["e"] + 0.3, nxt)
-        spans = [f'<span class="w" id="cap-w{i}"><span class="hl"></span><span class="t">{html.escape(words[i]["w"].upper())}</span></span>' for i in g]
+        s = max(0.1, words[g[0]]["s"] - 0.04)
+        nxt = words[groups[gi + 1][0]]["s"] - 0.04 if gi + 1 < len(groups) else total
+        e = min(words[g[-1]]["e"] + 0.35, nxt)
+        spans = [f'<span class="w{" k" if is_key(words[i]["w"]) else ""}" id="cap-w{i}"><span class="t">{html.escape(words[i]["w"].upper())}</span></span>' for i in g]
         out.append(f'    <div class="grp clip" id="cap-g{gi}" data-start="{s:.3f}" data-duration="{e - s:.3f}"><div class="in" id="cap-in{gi}">{" ".join(spans)}</div></div>')
-        js.append(f'  tl.fromTo("#cap-in{gi}", {{scale: 0.86, y: 18, opacity: 0}}, {{scale: 1, y: 0, opacity: 1, duration: 0.26, ease: "back.out(1.7)"}}, {s:.3f});')
         for i in g:
-            ws, we = words[i]["s"], words[i]["e"]
-            js.append(f'  tl.fromTo("#cap-w{i} .hl", {{scaleX: 0}}, {{scaleX: 1, duration: 0.1, ease: "power3.out"}}, {ws:.3f});')
-            js.append(f'  tl.to("#cap-w{i} .t", {{color: "#0b0d1a", "--sk": "#ffd60a", duration: 0.05, ease: "none"}}, {ws:.3f});')
-            js.append(f'  tl.to("#cap-w{i} .hl", {{opacity: 0, duration: 0.08, ease: "power2.in"}}, {we:.3f});')
-            js.append(f'  tl.to("#cap-w{i} .t", {{color: "#ffffff", "--sk": "#000000", duration: 0.06, ease: "none"}}, {we:.3f});')
-        js.append(f'  tl.to("#cap-in{gi}", {{opacity: 0, duration: 0.08, ease: "power2.in"}}, {e - 0.08:.3f});')
+            ws, we = words[i]["s"], words[i]["e"]; k = is_key(words[i]["w"])
+            rot = (-4 if i % 2 else 3) if k else 0
+            js.append(f'  tl.fromTo("#cap-w{i}", {{opacity: 0, y: 34, scale: 0.55, rotation: {rot * 2}, filter: "blur(8px)"}}, {{opacity: 1, y: 0, scale: {1.14 if k else 1.08}, rotation: {rot}, filter: "blur(0px)", duration: 0.16, ease: "back.out(2.6)"}}, {max(s, ws - 0.06):.3f});')
+            js.append(f'  tl.to("#cap-w{i} .t", {{color: "#ffd60a", duration: 0.04, ease: "none"}}, {ws:.3f});')
+            js.append(f'  tl.to("#cap-w{i}", {{scale: 1, duration: 0.22, ease: "power2.out"}}, {max(ws + 0.12, we - 0.05):.3f});')
+            if not k: js.append(f'  tl.to("#cap-w{i} .t", {{color: "#ffffff", duration: 0.08, ease: "none"}}, {we:.3f});')
+        js.append(f'  tl.to("#cap-in{gi}", {{opacity: 0, scale: 0.9, y: -10, duration: 0.09, ease: "power2.in"}}, {e - 0.09:.3f});')
     return f"""<template>
   <style>
     #root {{ position: absolute; inset: 0; pointer-events: none; }}
-    .grp {{ position: absolute; left: 0; width: 100%; top: 872px; height: 120px; display: flex; align-items: center; justify-content: center; overflow: visible; }}
-    .in {{ text-align: center; width: 1500px; line-height: 1.05; }}
-    .w {{ position: relative; display: inline-block; margin: 0 5px; padding: 3px 12px; }}
-    .hl {{ position: absolute; inset: 0; background: #ffd60a; border-radius: 14px; transform-origin: left center; }}
-    .t {{ position: relative; font-family: "Inter", sans-serif; font-weight: 900; font-size: 62px; letter-spacing: -0.5px;
-          color: #ffffff; --sk: #000000; -webkit-text-stroke: 10px var(--sk); paint-order: stroke fill; }}
+    .grp {{ position: absolute; left: 0; width: 100%; top: 852px; height: 140px; display: flex; align-items: center; justify-content: center; overflow: visible; }}
+    .in {{ text-align: center; width: 1600px; line-height: 1.0; }}
+    .w {{ position: relative; display: inline-block; margin: 0 9px; opacity: 0; transform-origin: 50% 80%; }}
+    .t {{ position: relative; font-family: "Inter", sans-serif; font-weight: 900; font-size: 74px; letter-spacing: -1px; color: #ffffff;
+          -webkit-text-stroke: 12px #000; paint-order: stroke fill; text-shadow: 0 7px 0 #000, 0 12px 26px rgba(0,0,0,.75); }}
+    .w.k .t {{ font-size: 88px; }}
   </style>
   <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
 {chr(10).join(out)}
@@ -208,12 +227,14 @@ def build(skip_music=False):
     for c, h in HIT.items(): clip(f"ru_{h}", "rumble.wav", S(h) - 1.2, 5.0, 0.35)
     for sid in ("m10", "m6", "v13", "d12", "d14"): clip(f"sp_{sid}", "sparkle.mp3", S(sid) + 0.3, 1.2, 0.14)
     clip("ru_theia", "rumble.wav", S("d11") + (segs[SI["d11"]]["e"] - S("d11")) * 0.7, 5.0, 0.34); clip("im_theia", "impact-bass-2.mp3", S("d11") + (segs[SI["d11"]]["e"] - S("d11")) * 0.82, 2.0, 0.2)
+    clip("ru_hook", "rumble.wav", 0.2, 5.0, 0.16); clip("rs_rev", "riser.mp3", S("h1b") - 1.6, 2.0, 0.09, ' data-media-start="1.6" data-fade-in="0.6"')
+    clip("im_rev", "impact-bass-2.mp3", S("h1b") + 0.2, 2.2, 0.24); clip("sp_rev", "sparkle.mp3", S("h1b") + 0.5, 1.2, 0.16)
     clip("ru_ord", "rumble.wav", S("d3") + 0.3, 5.0, 0.22); clip("ru_rain", "rumble.wav", S("d8") + 0.2, 5.0, 0.2)
 
     # ---------------- overlays
     OV, TW = [], []
     def add(eid, cls, s, e, inner, style="", anim="pop"):
-        OV.append(f'      <div id="{eid}" class="{cls} clip" data-start="{max(0, s):.3f}" data-duration="{e - max(0, s):.3f}" style="{style}"><div id="{eid}i">{inner}</div></div>')
+        OV.append(f'      <div id="{eid}" class="{cls} clip"{" data-layout-allow-overlap data-layout-allow-overflow" if anim == "slam" else ""} data-start="{max(0, s):.3f}" data-duration="{e - max(0, s):.3f}" style="{style}"><div id="{eid}i">{inner}</div></div>')
         TW.append((f"#{eid}i", max(0, s), e, anim))
     for i, (seg, P) in enumerate(zip(segs, SEG)):
         s0, e0 = SHOTS[i]["s"] + 0.08, SHOTS[i]["e"] - 0.02
@@ -223,7 +244,9 @@ def build(skip_music=False):
             if P.get("clock2"): inner = f'{P["ttl"]} {Y("<span id=clk2>0 min</span>")}'
             if P.get("clock3"): inner = f'{P["ttl"]} {Y("<span id=clk3>0 min</span>")}'
             add(f"t_{seg['id']}", "ov ttl", s0, e0, inner)
-        if P.get("big"): add(f"b_{seg['id']}", "ov big", s0 + 0.25, e0, P["big"])
+        if P.get("big"):
+            chs = "".join(f'<span class="ch" data-layout-allow-overlap>{"&nbsp;" if c == " " else html.escape(c)}</span>' for c in P["big"])
+            add(f"b_{seg['id']}", "ov big", s0 + 0.25, e0, chs + f'<span class="shine" data-layout-ignore>{html.escape(P["big"])}</span>', "", "slam")
         if P.get("sub"): add(f"s_{seg['id']}", "ov sub", s0 + 0.35, e0, P["sub"], "top:136px" if not P.get("big") else "top:252px")
         if P.get("pill"): add(f"p_{seg['id']}", "ov ttl", s0, e0, f'<span class="pill">{P["pill"]}</span>')
         if P.get("ttl2"): add(f"t2_{seg['id']}", "ov ttl ttl2", s0 + 1.1, e0, Y(P["ttl2"]), "font-size:82px")
@@ -248,6 +271,10 @@ def build(skip_music=False):
         if anim == "pop":
             js.append(f'      tl.fromTo("{sel}", {{ opacity: 0, filter: "blur(10px)", scale: 0.92 }}, {{ opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.3, ease: "expo.out" }}, {s:.3f});')
             js.append(f'      tl.to("{sel}", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power3.in" }}, {e - 0.17:.3f});')
+        elif anim == "slam":     # letters slam in one by one, then a light sweep runs across the word
+            js.append(f'      tl.fromTo("{sel} .ch", {{ opacity: 0, scale: 1.9, y: -26, filter: "blur(6px)" }}, {{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.32, ease: "back.out(2.2)", stagger: 0.035 }}, {s:.3f});')
+            js.append(f'      tl.fromTo("{sel} .shine", {{ backgroundPosition: "150% 0%" }}, {{ backgroundPosition: "-50% 0%", duration: 0.8, ease: "power2.inOut" }}, {s + 0.45:.3f});')
+            js.append(f'      tl.to("{sel}", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power3.in" }}, {e - 0.17:.3f});')
         elif anim == "fade":
             js.append(f'      tl.fromTo("{sel}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.4 }}, {s:.3f}); tl.to("{sel}", {{ opacity: 0, duration: 0.2 }}, {e - 0.22:.3f});')
         elif anim == "card":
@@ -270,6 +297,11 @@ def build(skip_music=False):
     for c in cuts[1:]:
         b = round(c, 3) in big
         js.append(f'      tl.fromTo("#stage", {{ scale: {1.06 if b else 1.022} }}, {{ scale: 1, duration: {0.7 if b else 0.4}, ease: "power3.out", immediateRender: false }}, {c:.3f});')
+    # light leaks: on every chapter card and on the hook's ring reveal
+    for at in [S("h1b")] + [S(c) for c, n in CHAPTERS[1:6]] + [S("o1")]:
+        js.append(f'      tl.fromTo("#leak", {{ opacity: 0, x: -420 }}, {{ opacity: 0.75, x: -60, duration: 0.45, ease: "power2.out", immediateRender: false }}, {at - 0.3:.3f});')
+        js.append(f'      tl.to("#leak", {{ opacity: 0, x: 380, duration: 0.9, ease: "power2.in" }}, {at + 0.15:.3f});')
+    js.append(f'      tl.fromTo("#flash", {{ opacity: 0.6 }}, {{ opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }}, {S("h1b") + 0.25:.3f});')
     for p in PAY.values(): js.append(f'      tl.fromTo("#flash", {{ opacity: 0.5 }}, {{ opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }}, {S(p):.3f});')
     for at, amp in [(S(p), 18) for p in PAY.values()] + [(S(h) + 0.4, 14) for h in HIT.values()] + [(S("d11") + (segs[SI["d11"]]["e"] - S("d11")) * 0.82, 22)]:
         rng = np.random.default_rng(int(at * 100)); x = at; a = amp
@@ -307,7 +339,7 @@ def build(skip_music=False):
 {chr(10).join(OV)}
 
       <div id="wm" data-layout-ignore><span class="wm-dot"></span>@TrueScale-HQ</div>
-      <div id="flash" data-layout-ignore></div>
+      <div id="flash" data-layout-ignore></div><div id="leak" data-layout-ignore></div>
       <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="{TOTAL}"
            data-track-index="2" data-track-kind="captions" data-width="1920" data-height="1080" style="z-index: 5"></div>
 

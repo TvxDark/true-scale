@@ -25,12 +25,13 @@ Geometry check (rings 1.20-2.35 Earth radii, i.e. ~1,300-8,600 km up): visible u
 """
 SEG = [
 # ---------------- HOOK
-dict(id="h1", shot="ny_hook", say="This is the sky over New York, if Earth had rings.", ttl="IF EARTH", big="HAD RINGS"),
-dict(id="h2", shot="ny_hook2", say="A glowing arch, from one side of the sky to the other. It never rises. It never sets.", ttl="IT NEVER SETS"),
-dict(id="h3", shot="hero_spin", say="And here's the thing. This might not be fantasy.", ttl="NOT FANTASY?"),
-dict(id="h4", shot="ancient_tease", say="Scientists have found clues that Earth really had a ring, four hundred sixty-six million years ago.", ttl="466 MILLION YEARS AGO", sub="EARTH MAY HAVE HAD A RING"),
-dict(id="h5", shot="shadow_tease", say="A ring that may have cast its shadow over the planet, and helped push it into an ice age.", ttl="A RING SHADOW", big="AN ICE AGE?"),
-dict(id="h6", shot="hero_push", say="So let's give Earth rings. Where would you see them? What would they do to the weather? And did it really happen?", ttl="LET'S GIVE", big="EARTH RINGS"),
+dict(id="h1", shot="ny_hook", say="Every night of your life, you've looked up at an empty sky.", ttl="EVERY NIGHT", sub="THE SAME EMPTY SKY", ex=0.7, cfg=0.4, pause=0.5),
+dict(id="h1b", shot="ny_reveal", say="But what if, one night, it looked like this?", ttl="IF EARTH", big="HAD RINGS", ex=0.75, cfg=0.4),
+dict(id="h2", shot="ny_hook2", say="A glowing arch, from one side of the sky to the other. It never rises. It never sets.", ttl="IT NEVER SETS", ex=0.65, cfg=0.45),
+dict(id="h3", shot="hero_spin", say="And here's the part that gives me chills. This might not be fantasy.", ttl="NOT FANTASY?", ex=0.75, cfg=0.4),
+dict(id="h4", shot="ancient_tease", say="Scientists have found clues that Earth really had a ring, four hundred sixty-six million years ago.", ttl="466 MILLION YEARS AGO", sub="EARTH MAY HAVE HAD A RING", ex=0.65, cfg=0.45),
+dict(id="h5", shot="shadow_tease", say="A ring that may have darkened our planet, and helped plunge it into an ice age.", ttl="A RING SHADOW", big="AN ICE AGE?", ex=0.7, cfg=0.4),
+dict(id="h6", shot="hero_push", say="So let's give Earth its rings back. Where would you see them? What would they do to us? And did it really happen?", ttl="LET'S GIVE", big="EARTH RINGS", ex=0.65, cfg=0.45),
 # ---------------- 1 MAKING RINGS
 dict(id="m1", shot="moon_far", say="First, how do you even get rings?", card=("1", "MAKING RINGS", "HOW A MOON DIES")),
 dict(id="m2", shot="moon_far2", say="Take our Moon. It's about three hundred eighty-four thousand kilometres away. Now, drag it closer.", ttl="384,400 km", sub="THE MOON TODAY"),
@@ -105,7 +106,7 @@ dict(id="d15", shot="quaoar", say="Even tiny worlds can have rings. In twenty tw
 # ---------------- OUTRO
 dict(id="o1", shot="out_saturn", say="So rings aren't forever. They come and go. Saturn's could be gone in less than a hundred million years.", ttl="RINGS COME AND GO"),
 dict(id="o2", shot="out_hero", say="Earth may have had one. Mars will probably get one.", ttl="EARTH: MAYBE ONCE", sub="MARS: PROBABLY NEXT"),
-dict(id="o3", shot="out_ny", say="So tonight, look up, and imagine that arch, right where the sky is empty.", ttl="LOOK UP TONIGHT"),
+dict(id="o3", shot="out_ny", say="So tonight, when you look up at that empty sky, remember. It may not always have been empty.", ttl="LOOK UP TONIGHT", ex=0.7, cfg=0.4),
 dict(id="o4", shot="out_q", say="Where would you want to live, to see them best? Tell me in the comments.", ttl="WHERE WOULD YOU", big="WANT TO LIVE?"),
 dict(id="o5", shot="out_next", say="And next, we're falling into Mercury, Venus, Mars, and the Sun. Subscribe, so you don't miss it.", pill="NEXT", ttl2="FALLING INTO THE SUN"),
 ]

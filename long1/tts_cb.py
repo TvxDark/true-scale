@@ -1,5 +1,6 @@
 # Natural voice for the long video with Chatterbox TTS (free, MIT, runs on CPU), checked word-by-word with Whisper.
 # Writes voice.wav, words.json, segs.json (same format as tts.py / Kokoro) and say.json (the text of every segment).
+# Per segment: ex / cfg = Chatterbox emotion (exaggeration, cfg_weight), pause = extra silence after it (s).
 # Usage: python long1/tts_cb.py long1 [OLD_DIR]   (needs: pip install chatterbox-tts faster-whisper "setuptools<81")
 # With OLD_DIR (a copy of an earlier voice.wav, words.json, segs.json, say.json), segments whose text did not change
 # are copied from the old voice, so only new or edited lines are spoken again.
@@ -21,9 +22,9 @@ if old:
     OW = json.load(open(f"{old}/words.json")); OSAY = json.load(open(f"{old}/say.json"))
 
 
-def say(text, seed):
+def say(text, seed, ex=0.55, cfg=0.5):
     torch.manual_seed(seed)
-    a = TTS.generate(text, exaggeration=0.55, cfg_weight=0.5).squeeze(0).numpy()
+    a = TTS.generate(text, exaggeration=ex, cfg_weight=cfg).squeeze(0).numpy()
     nz = np.where(np.abs(a) > 0.012)[0]
     return a[max(0, nz[0] - int(0.01 * SR)):nz[-1] + int(0.06 * SR)] if len(nz) else a
 
@@ -57,7 +58,7 @@ for si, s in enumerate(SEG):
         best = None
         base = 1000 * si + 10 * ci if not old else zlib.crc32(f"{s['id']}|{c}".encode()) % 1000000
         for tryn in range(4):
-            a = say(c, base + tryn); sc, ws = check(a, c)
+            a = say(c, base + tryn, s.get("ex", 0.55), s.get("cfg", 0.5)); sc, ws = check(a, c)
             if best is None or sc > best[0]: best = (sc, a, ws)
             if sc >= 0.93 and len(a) / SR < 0.7 * len(c.split()) + 1.5: break
         sc, a, ws = best; d = len(a) / SR
@@ -72,7 +73,7 @@ for si, s in enumerate(SEG):
         gap = 0.0 if ci == len(sents) - 1 else 0.28
         fresh.append(len(audio)); audio += [a.astype(np.float32), np.zeros(int(gap * SR), np.float32)]; t += d + gap
         print(f"{s['id']:5s} {sc:.2f} {d:5.2f}s  {c[:60]}", flush=True)
-    gap = 0.38 if s["say"].endswith((".", "?", "!")) else 0.14
+    gap = (0.38 if s["say"].endswith((".", "?", "!")) else 0.14) + s.get("pause", 0)
     audio.append(np.zeros(int(gap * SR), np.float32)); t += gap
     segs.append({"id": s["id"], "s": round(s0, 3), "e": round(t, 3)})
 if old and fresh:                                                      # match new takes to the old, already-normalised level

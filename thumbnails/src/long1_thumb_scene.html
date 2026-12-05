@@ -16,7 +16,7 @@ const ringTex = await tex("saturn_ring.png");
 
 const scene = new THREE.Scene();
 const FOV = 28, cam = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 500);
-const SUN = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
+const SUN = new THREE.Vector3(num("sunx", -0.75), num("suny", 0.4), num("sunz", 0.52)).normalize();
 scene.add(new THREE.AmbientLight(0x31405a, 0.25));
 const sunL = new THREE.DirectionalLight(0xfff2e0, 3.4); sunL.position.copy(SUN); scene.add(sunL);
 const fill = new THREE.DirectionalLight(0x6f8cff, 0.35); fill.position.set(0.8, -0.2, 0.5); scene.add(fill);
@@ -80,36 +80,47 @@ ringU.rn.value.set(0, 1, 0).applyQuaternion(SAT.g.quaternion).normalize();
 
 // ---- background giants
 function placeAt(o, sx, sy, dist, radPx) { o.g.position.copy(unproj(sx, sy, dist)); o.g.scale.setScalar(radPx / ppu(dist)); }
-const JUP = planet(T.jupiter, 0.935, [0.9, 0.72, 0.5]); placeAt(JUP, num("jx", 1150), num("jy", 70), 60, num("jr", 250)); JUP.g.rotation.set(0.15, 0, 0.05); JUP.m.rotation.y = 3.6;
+const JUP = planet(T.jupiter, 0.935, [0.9, 0.72, 0.5]); placeAt(JUP, num("jx", 1150), num("jy", 70), 60, num("jr", 250)); JUP.g.rotation.set(0.15, 0, 0.05); JUP.m.rotation.y = num("jry", 3.6);
 const NEP = planet(T.neptune, 0.983, [0.35, 0.55, 1.0]); placeAt(NEP, num("nx", 600), num("ny", 92), 40, num("nr", 30)); NEP.m.rotation.y = 1.2;
-const URA = planet(T.uranus, 0.977, [0.5, 0.85, 0.95]); placeAt(URA, num("ux", 1210), num("uy", 600), 40, num("ur", 36)); URA.g.rotation.z = 1.55;
+const URA = planet(T.uranus, 0.977, [0.5, 0.85, 0.95]); URA.m.material.color.setRGB(0.9, 1.05, 1.1); URA.m.material.emissive.setRGB(0.03, 0.07, 0.08); placeAt(URA, num("ux", 1210), num("uy", 600), 40, num("ur", 36)); URA.g.rotation.z = 1.55;
 
 // ---- astronaut ("YOU")
-const suit = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.55, metalness: 0.0, envMap: env, envMapIntensity: 0.6 });
-const dark = new THREE.MeshStandardMaterial({ color: 0x3a3f48, roughness: 0.6, envMap: env, envMapIntensity: 0.4 });
-const orange = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.5, emissive: 0x401000 });
-const visor = new THREE.MeshPhysicalMaterial({ color: 0xffc04a, metalness: 1.0, roughness: 0.12, envMap: env, envMapIntensity: 2.2, clearcoat: 1 });
+const suit = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.62, metalness: 0.0, envMap: env, envMapIntensity: 0.5 });
+const grey = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.55, envMap: env, envMapIntensity: 0.5 });
+const orange = new THREE.MeshStandardMaterial({ color: 0xff6a10, roughness: 0.45, emissive: 0x3a0e00 });
+const visor = new THREE.MeshPhysicalMaterial({ color: 0xffb428, metalness: 0.85, roughness: 0.18, envMap: env, envMapIntensity: 3.0, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x7a4a08, emissiveIntensity: 0.9 });
 const A = new THREE.Group();
-const add = (geo, mat, p, r = [0, 0, 0], par = A) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); par.add(m); return m; };
-add(new THREE.CapsuleGeometry(0.2, 0.34, 8, 24), suit, [0, 0, 0]);                                    // torso
-add(new THREE.BoxGeometry(0.34, 0.44, 0.17), suit, [0, 0.04, -0.2]);                                  // backpack
-add(new THREE.BoxGeometry(0.16, 0.1, 0.05), dark, [0, 0.08, 0.2]);                                    // chest panel
-add(new THREE.TorusGeometry(0.19, 0.03, 12, 32), dark, [0, 0.3, 0], [Math.PI / 2, 0, 0]);            // neck ring
-add(new THREE.SphereGeometry(0.2, 48, 32), suit, [0, 0.47, 0]);                                       // helmet
-add(new THREE.SphereGeometry(0.205, 48, 32, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.26, Math.PI * 0.4), visor, [0, 0.47, 0.0]); // visor
-function limb(len, r, mat, at, rot) { const g = new THREE.Group(); g.position.set(...at); g.rotation.set(...rot); A.add(g);
-  add(new THREE.CapsuleGeometry(r, len, 6, 16), mat, [0, -len / 2 - r * 0.4, 0], [0, 0, 0], g); return g; }
-const armL = limb(0.3, 0.07, suit, [-0.24, 0.2, 0], [0, 0, -2.3]), armR = limb(0.3, 0.07, suit, [0.24, 0.2, 0], [0.2, 0, 2.5]);
-[armL, armR].forEach((g) => add(new THREE.SphereGeometry(0.075, 16, 12), orange, [0, -0.42, 0], [0, 0, 0], g));   // gloves
-const legL = limb(0.38, 0.085, suit, [-0.1, -0.3, 0], [0.3, 0, -0.35]), legR = limb(0.38, 0.085, suit, [0.1, -0.3, 0], [-0.5, 0, 0.25]);
-[legL, legR].forEach((g) => add(new THREE.BoxGeometry(0.15, 0.12, 0.2), dark, [0, -0.5, 0.04], [0, 0, 0], g));    // boots
-[armL, armR, legL, legR].forEach((g) => add(new THREE.TorusGeometry(g === legL || g === legR ? 0.088 : 0.072, 0.018, 8, 24), orange, [0, -0.2, 0], [Math.PI / 2, 0, 0], g));
+const add = (geo, mat, p, r = [0, 0, 0], par = A, sc) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); if (sc) m.scale.set(...sc); par.add(m); return m; };
+add(new THREE.CapsuleGeometry(0.23, 0.3, 10, 32), suit, [0, 0, 0], [0, 0, 0], A, [1, 1, 0.82]);                 // torso
+add(new THREE.CapsuleGeometry(0.17, 0.2, 8, 24), suit, [0, 0.02, -0.2], [0, 0, 0], A, [1.25, 1.2, 0.7]);         // backpack
+add(new THREE.BoxGeometry(0.17, 0.11, 0.05), grey, [0, 0.07, 0.2], [-0.15, 0, 0]);                             // chest unit
+add(new THREE.BoxGeometry(0.05, 0.03, 0.02), orange, [-0.04, 0.08, 0.228], [-0.15, 0, 0]);
+add(new THREE.BoxGeometry(0.42, 0.05, 0.36), grey, [0, -0.2, 0], [0, 0, 0], A);                                // waist band
+add(new THREE.TorusGeometry(0.17, 0.035, 12, 40), grey, [0, 0.3, 0], [Math.PI / 2, 0, 0]);                     // neck ring
+add(new THREE.SphereGeometry(0.215, 64, 40), suit, [0, 0.5, -0.01]);                                           // helmet
+add(new THREE.SphereGeometry(0.222, 64, 40, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.2, Math.PI * 0.42), visor, [0, 0.5, -0.01]); // gold visor
+function limb(len, r, mat, at, rot, cuff) { const g = new THREE.Group(); g.position.set(...at); g.rotation.set(...rot); A.add(g);
+  add(new THREE.SphereGeometry(r * 1.15, 24, 16), mat, [0, 0, 0], [0, 0, 0], g);                               // shoulder / hip joint
+  add(new THREE.CapsuleGeometry(r, len, 8, 20), mat, [0, -len / 2 - r * 0.2, 0], [0, 0, 0], g);
+  add(new THREE.TorusGeometry(r * 1.02, r * 0.22, 8, 24), orange, [0, -len * 0.45, 0], [Math.PI / 2, 0, 0], g);
+  return g; }
+const AL = num("alr", -2.5), AR = num("arr", 2.35);
+const armL = limb(0.32, 0.075, suit, [-0.25, 0.2, 0], [0.2, 0, AL]), armR = limb(0.32, 0.075, suit, [0.25, 0.2, 0], [-0.25, 0, AR]);
+[armL, armR].forEach((g) => add(new THREE.SphereGeometry(0.075, 20, 14), grey, [0, -0.44, 0], [0, 0, 0], g, [1, 1.15, 0.8]));          // gloves
+const legL = limb(0.4, 0.092, suit, [-0.11, -0.28, 0], [0.35, 0, -0.32]), legR = limb(0.4, 0.092, suit, [0.11, -0.28, 0], [-0.25, 0, 0.22]);
+[legL, legR].forEach((g) => { add(new THREE.CapsuleGeometry(0.095, 0.1, 6, 16), grey, [0, -0.55, 0.035], [Math.PI / 2, 0, 0], g);   // boots
+  add(new THREE.BoxGeometry(0.17, 0.035, 0.26), orange, [0, -0.62, 0.04], [0, 0, 0], g); });
+// warm bounce light from Saturn + cool rim from behind, so the suit reads as 3D
+const bounce = new THREE.PointLight(0xffc27a, 2.5, 0, 0); scene.add(bounce);
+const rimL = new THREE.DirectionalLight(0x8fb4ff, 1.6); scene.add(rimL);
 const AX = num("ax", 610), AY = num("ay", 238), AD = num("ad", 4.2);
 A.position.copy(unproj(AX, AY, AD)); A.scale.setScalar(num("as", 0.62));
 A.rotation.set(num("arx", 0.35), num("ary", 0.5), num("arz", -2.15));
 scene.add(A);
 A.updateMatrixWorld(true);
-const headPos = proj(new THREE.Vector3(0, 0.47, 0).applyMatrix4(A.matrixWorld));
+bounce.position.copy(A.position).lerp(new THREE.Vector3(), 0.5); rimL.position.copy(A.position).add(A.position.clone().sub(cam.position).normalize().add(new THREE.Vector3(0.35, 0.45, 0)).multiplyScalar(3));
+rimL.target = A;
+const headPos = proj(new THREE.Vector3(0, 0.5, 0).applyMatrix4(A.matrixWorld));
 const feetPos = proj(new THREE.Vector3(0, -0.75, 0).applyMatrix4(A.matrixWorld));
 
 // render helpers

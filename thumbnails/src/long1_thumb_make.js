@@ -1,6 +1,7 @@
 // Thumbnail for the long video. Serve a folder holding this page (as index.html) plus assets/tex and assets/lib from hf_long1 on :8765, then:
-// A: TT=95 node long1_thumb_make.js A.jpg "jr=240&jx=1175&jy=50&rx=0.42&rz=-0.12&sx=905&sy=468&as=0.36&ax=735&ay=190&ary=0.3&arx=0.2&arz=-2.25&nx=560&ny=60&ux=330&uy=590&ur=40" a
-// B: TT=95 TAGY=455 node long1_thumb_make.js B.jpg "<same, with ux=420&uy=455&ur=34>" b
+// P="jr=240&jx=1175&jy=50&jry=5.1&rx=0.42&rz=-0.12&sx=905&sy=468&nx=560&ny=60&ad=4.2&arx=0.25&ary=0.3&alr=-2.8&arr=2.75&as=0.45&ax=752&ay=200&arz=-2.3"
+// A: TT=95 node long1_thumb_make.js A.jpg "$P&ux=390&uy=600&ur=40" a
+// B: TT=95 TAGY=548 TAGF=32 node long1_thumb_make.js B.jpg "$P&ux=330&uy=455&ur=40" b
 // node make.js OUT.jpg "query" [variant]   -> renders the 3D layers, then composes text on top (1280x720)
 const { chromium } = require("playwright"); const fs = require("fs"); const path = require("path");
 const [OUT, Q = "", V = "a"] = process.argv.slice(2);
@@ -15,7 +16,8 @@ const dir = __dirname;
   save(full, "l_full.png"); save(front, "l_front.png");
   const b64 = (f) => "data:image/png;base64," + fs.readFileSync(path.join(dir, f)).toString("base64");
   const [hx, hy] = info.head, [fx, fy] = info.feet;
-  const ang = Math.atan2(hy - fy, hx - fx) * 180 / Math.PI;          // fall direction (feet -> head)
+  const cx = (hx + fx) / 2, cy = (hy + fy) / 2, [sx0, sy0] = info.sat;
+  const ang = Math.atan2(cy - sy0, cx - sx0) * 180 / Math.PI;           // trail points away from Saturn (behind the fall)
   const tag = V === "b" ? `<div class="tag">WHICH ONE KILLS YOU FIRST?</div>` : "";
   const html = `<html><head><style>
   body{margin:0;width:1280px;height:720px;overflow:hidden;background:#000;font-family:Inter,'Montserrat','Arial Black',sans-serif}
@@ -27,17 +29,18 @@ const dir = __dirname;
   .a{font-size:70px;letter-spacing:-1px;text-shadow:0 4px 0 #000,0 0 22px #000;-webkit-text-stroke:2px #000;paint-order:stroke fill}
   .b{font-size:168px;letter-spacing:-5px;color:#FFD60A;margin-top:10px;-webkit-text-stroke:5px #1a0d00;paint-order:stroke fill;
      text-shadow:2px 2px 0 #e9a400,4px 4px 0 #d18f00,6px 6px 0 #b87a00,8px 8px 0 #9c6400,10px 10px 0 #7d4f00,12px 12px 0 #5a3800,16px 18px 26px #000e}
-  .tag{position:absolute;left:0;top:${process.env.TAGY || 470}px;white-space:nowrap;padding:12px 24px;border-radius:14px;background:#ff2d20;color:#fff;font-size:36px;letter-spacing:-.5px;
+  .tag{position:absolute;left:0;top:${process.env.TAGY || 470}px;white-space:nowrap;padding:12px 24px;border-radius:14px;background:#ff2d20;color:#fff;font-size:${process.env.TAGF || 36}px;letter-spacing:-.5px;
      box-shadow:0 6px 0 #9e130a,0 10px 30px #000c;transform:rotate(-2deg)}
-  .trail{position:absolute;left:${fx}px;top:${fy}px;width:250px;height:60px;transform-origin:0 50%;transform:rotate(${ang + 180}deg) translateY(-50%);
-     background:repeating-linear-gradient(0deg,#0000 0 9px,#ffffff 9px 11px,#0000 11px 20px);-webkit-mask:linear-gradient(90deg,#000a,#0000);opacity:.55}
-  .you{position:absolute;left:${hx + 52}px;top:${hy - 128}px;color:#fff;font-weight:900;font-size:44px;padding:4px 16px;border-radius:12px;background:#ff2d20;
+  .trail{position:absolute;left:${cx}px;top:${cy}px;width:330px;height:120px;transform-origin:0 50%;transform:rotate(${ang}deg) translateY(-50%);
+     background:radial-gradient(ellipse 100% 42% at 0% 50%,#ffd9a055,#ff8a2a22 45%,#0000 75%);filter:blur(3px);mix-blend-mode:screen}
+  .trail i{position:absolute;left:30px;height:3px;border-radius:3px;background:linear-gradient(90deg,#fff9,#fff0)}
+  .you{position:absolute;left:${cx + (+process.env.YX || 60)}px;top:${cy - (+process.env.YY || 150)}px;color:#fff;font-weight:900;font-size:44px;padding:4px 16px;border-radius:12px;background:#ff2d20;
      box-shadow:0 4px 0 #9e130a,0 6px 20px #000a}
-  .arrow{position:absolute;left:${hx + 52}px;top:${hy - 70}px;width:50px;height:62px}
+  .arrow{position:absolute;left:${cx + (+process.env.YX || 60)}px;top:${cy - (+process.env.YY || 150) + 58}px;width:50px;height:62px}
   </style></head><body>
   <div class="l" style="background-image:url(${b64("l_full.png")})"></div><div class="neb"></div><div class="shade"></div><div class="vig"></div>
   <div class="t"><div class="a">WHAT IF YOU</div><div class="b">FELL IN?</div>${tag}</div>
-  <div class="trail"></div>
+  <div class="trail"><i style="top:34px;width:230px"></i><i style="top:58px;width:290px"></i><i style="top:82px;width:200px"></i></div>
   <div class="l" style="background-image:url(${b64("l_front.png")})"></div>
   <div class="you">YOU</div>
   <svg class="arrow" viewBox="0 0 50 62"><path d="M40 4 Q 20 20 12 50" stroke="#000" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M40 4 Q 20 20 12 50" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>

@@ -770,40 +770,41 @@ function render(t) {
     case "sl9": case "sl9b": { const a = S.shot === "sl9"; show(JUP, 0.9, t); JUP.g.updateMatrixWorld(true); slScar.visible = true; w.sunSprite.visible = false;
       const t0 = runStart(i, "sl9"), T1 = t0 + 1.4, step = Math.max(0.18, (SH[i].e - t0 - 3.2) / SL_N);
       const G = JUP.m.localToWorld(slScar.children[SL_G].position.clone()), n = G.clone().normalize(); setSun(n.clone().add(V3(-0.45, 0.4, 0.3)));
-      if (a) frame(V3(0, 0, 0), n.clone().add(V3(0.15, 0.55, 0.1)).normalize(), lerp(3.6, 3.2, ease(k)), W * 0.5, H * 0.53);
+      if (a) frame(V3(0, 0, 0), n.clone().add(V3(0.15, 0.12, 0.1)).normalize(), lerp(3.6, 3.2, ease(k)), W * 0.5, H * 0.5);
       else frame(G, n.clone().add(V3(0.05, 0.35, 0.1)).normalize(), lerp(0.95, 0.75, ease(k)), W * 0.5, H * 0.56);
       const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), U = V3(0, 1, 0).applyQuaternion(w.cam.quaternion), D = R.clone().multiplyScalar(-0.75).add(U.clone().multiplyScalar(0.62)).normalize();
       let last = -1; slScar.children.forEach((d, j) => { const th = T1 + j * step; d.material.opacity = 0.82 * clamp((t - th - 0.25) / 1.2);
         const P = JUP.m.localToWorld(d.position.clone()); const f = slFrag[j]; const dd = (th - t) * 0.75;
-        f.visible = a && dd > 0 && dd < 4.5; if (f.visible) { f.position.copy(P).addScaledVector(D, dd); f.scale.setScalar(j === SL_G ? 0.11 : 0.07); f.material.opacity = clamp((4.5 - dd) * 2); }
+        f.visible = a && dd > 0 && dd < 4.5; if (f.visible) { f.position.copy(P).addScaledVector(D, dd); f.scale.setScalar(j === SL_G ? 0.2 : 0.13); f.material.opacity = clamp((4.5 - dd) * 2); }
         if (t >= th) last = j; });
       if (a && last >= 0) { const th = T1 + last * step, P = JUP.m.localToWorld(slScar.children[last].position.clone()); const fl = Math.exp(-(t - th) * 3.2);
         slFlash.visible = fl > 0.02; slFlash.position.copy(P).addScaledVector(n, 0.02); slFlash.scale.setScalar((last === SL_G ? 0.9 : 0.5) * fl); }
-      if (a) label(0, slFrag[Math.min(SL_N - 1, last + 3)].position, last < SL_N - 4 ? on(S.s + 0.6) : 0, "COMET FRAGMENTS", -40);
+      if (a) label(0, slFrag[Math.min(SL_N - 1, last + 4)].position, last < SL_N - 5 ? on(S.s + 0.6) : 0, "COMET FRAGMENTS", 24, 120);
       if (!a) { const e = on(S.s + 1.6, 0.6); earth.group.visible = e > 0.01; earth.group.scale.setScalar(0.0891 * e); const ep = G.clone().addScaledVector(n, 0.1).addScaledVector(R, 0.24);
-        earth.group.position.copy(ep); earth.spin(2.6 + t * 0.05); label(0, ep.clone().addScaledVector(U, -0.1), e, "EARTH", 30); label(1, G, on(S.s + 0.5), "IMPACT SCAR", 74); }
+        earth.group.position.copy(ep); earth.spin(2.6 + t * 0.05); label(0, ep.clone().addScaledVector(U, 0.1), e, "EARTH", -30); label(1, G, on(S.s + 0.5), "IMPACT SCAR", 74); }
       break; }
     case "jup_core": { const c = cutaway(JUP, 0, t, S.s, S.e, V3(0.62, 0.38, 0.69), lerp(3.4, 2.5, ease(k)), W * 0.5);
       coreGlow.scale.setScalar(1.1 + 0.9 * ease(k) + 0.05 * Math.sin(t * 3)); coreGlow.material.opacity = 0.45 + 0.3 * ease(k);
-      c.scr(3, 0.0, 0.0, on(S.s + 0.3), "CORE (FUZZY)"); c.scr(0, 0.0, -0.5, on(S.s + 2.2), "NO SOLID SURFACE"); break; }
+      c.scr(3, 0.0, 0.0, on(S.s + 0.3), "CORE (FUZZY)"); c.scr(0, 0.0, 0.34, on(S.s + 2.2), "BLENDED WITH HYDROGEN"); break; }
     case "sat_storm": { show(SAT, 1.0, t); SAT.g.updateMatrixWorld(true); satStorm.visible = true;
       const hp = SAT.m.localToWorld(V3(0, Math.sin(rad(33)), Math.cos(rad(33)))), d = hp.clone().normalize().add(V3(0.1, 0.35, 0)).normalize();
       setSun(d.clone().add(V3(-0.5, 0.25, 0.1))); ringUpd(t); w.sunSprite.visible = false;
       frame(V3(0, 0, 0), d, lerp(5.0, 4.4, ease(k)), W * 0.5, H * 0.54);
       const f = clamp((lt - 0.8) / Math.max(1, dur - 1.6)); stGeo.setDrawRange(0, Math.floor(STN * (0.06 * on(S.s + 0.3, 0.8) + 0.94 * ease(f))));
       label(0, hp, on(S.s + 0.8) * (1 - on(S.e - 2)), "THE STORM BEGINS", -50); break; }
-    case "miranda": { show(URA, 0.5, t); URA.g.position.set(-38, 9, -95); URA.g.scale.setScalar(26); URING_U.op.value = 0.5; setSun(V3(-0.55, 0.3, 0.75)); w.sunSprite.visible = false;
+    case "miranda": { show(URA, 0.5, t); URA.g.position.set(-38, 9, -95); URA.g.scale.setScalar(26); URING_U.op.value = 0.5; setSun(V3(0.55, 0.35, 0.75)); w.sunSprite.visible = false;
       triton.visible = true; triton.position.set(0, 0, 0); triton.scale.setScalar(1); triton.rotation.set(0.3, 1.9 + t * 0.01, 0); triton.material.color.set(0xb9b6b2);
-      frame(V3(0, 0, 0), V3(0.25, 0.12, 1), lerp(3.3, 2.9, ease(k)), W * 0.42, H * 0.55);
-      const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), U = V3(0, 1, 0).applyQuaternion(w.cam.quaternion), C = w.cam.position.clone().normalize();
-      const base = R.clone().multiplyScalar(0.93).addScaledVector(U, 0.2).addScaledVector(C, 0.3).normalize(), top = base.clone().multiplyScalar(1.085);
+      const MD = V3(0.25, 0.12, 1); frame(V3(0, 0, 0), MD, 3.2, W * 0.42, H * 0.8);
+      const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), U = V3(0, 1, 0).applyQuaternion(w.cam.quaternion), C = MD.clone().normalize();
+      const base = R.clone().multiplyScalar(0.28).addScaledVector(U, 0.88).addScaledVector(C, 0.36).normalize(), top = base.clone().multiplyScalar(1.085);
+      const z = ease(clamp((lt - 1.2) / 3.2)); frame(V3(0, 0, 0).lerp(top, z), MD, lerp(3.2, 1.15, z), lerp(W * 0.42, W * 0.5, z), lerp(H * 0.8, H * 0.5, z));
       const f = ease(clamp((lt - 2.0) / Math.max(1, dur - 2.6))); const head = top.clone().lerp(base.clone().multiplyScalar(1.004), f);
-      if (lt > 1.6) { youAt(head, 0.012, 0.03); label(1, head, on(S.s + 1.8), "YOU", -40); }
+      if (lt > 1.6) { youAt(head, 0.008, 0.02); label(1, head, on(S.s + 1.8), "YOU", -20, -70); }
       const [ax, ay] = w.proj(top), [bx, by] = w.proj(base); $("path").style.opacity = on(S.s + 1.0);
       $("pl").setAttribute("x1", ax); $("pl").setAttribute("y1", ay); $("pl").setAttribute("x2", bx); $("pl").setAttribute("y2", by);
-      label(0, top, on(S.s + 0.8), "~20 km CLIFF", -60); label(2, URA.g.position.clone().add(V3(0, -27.5, 0)), on(S.s + 0.4), "URANUS", 30);
+      label(0, top, on(S.s + 0.8), "~20 km CLIFF", -20, 150);
       $("clk3").textContent = Math.round(12 * f) + " min"; break; }
-    case "verdict": { const W4 = ["THE WORST", "", "", ""]; lineup(t, k, 8.6, { names: W4, labels: [on(S.s + 0.4), 0, 0, 0], pulse: [Math.exp(-lt * 2.5), 0, 0, 0] });
+    case "verdict": { const W4 = ["THE WORST", "", "", ""]; lineup(t, k, 8.6, { names: W4, labels: [on(S.s + 0.4) * (1 - clamp((k - 0.25) * 5)), 0, 0, 0], pulse: [Math.exp(-lt * 2.5), 0, 0, 0] });
       frame(V3(lerp(-0.1, -3.9, ease(clamp(k * 1.4))), 0, 0), V3(0.12, 0.13, 1), lerp(8.6, 3.6, ease(clamp(k * 1.4))), W / 2, H * 0.55); break; }
     // ------------------------------------------------ OUTRO
     case "lineup2": lineup(t, k, lerp(9.6, 8.6, easeOut(k))); break;

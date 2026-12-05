@@ -1,0 +1,57 @@
+# ---------------------------------------------------------------
+#  Crypto bot settings. Change values here, not in the code.
+# ---------------------------------------------------------------
+
+exchange:
+  id: binance            # any ccxt exchange id: binance, bybit, kraken, okx, kucoin ...
+  # How demo mode connects:
+  #   testnet       -> the exchange's sandbox (Binance: testnet.binance.vision)
+  #   demo_trading  -> Binance "Demo Trading" (demo.binance.com) keys
+  demo_method: testnet
+
+quote: USDT              # the coin your account is counted in
+symbols:                 # markets the bot spreads the account across
+  - BTC/USDT
+  - ETH/USDT
+  - SOL/USDT
+  - BNB/USDT
+  - XRP/USDT
+timeframe: 4h            # candle size. 4h tested better than 1h: fewer trades, less lost to fees
+
+strategy:                # trend-following: EMA crossover + trend filter
+  fast_ema: 20
+  slow_ema: 50
+  trend_ema: 200         # only buy when price is above this long-term average
+  rsi_period: 14
+  rsi_max: 70            # skip entries when the market is already overbought
+  atr_period: 14
+  stop_atr: 2.0          # first stop-loss = entry - 2 x ATR
+  trail_atr: 3.0         # stop then trails 3 x ATR below the highest price
+
+risk:
+  risk_per_trade: 0.01      # lose at most 1% of the account if a stop is hit
+  max_position_pct: 0.25    # one coin never uses more than 25% of the account
+  max_open_positions: 3
+  daily_loss_limit: 0.03    # down 3% today -> no new trades until tomorrow (UTC)
+  max_drawdown: 0.15        # down 15% from the best equity -> sell all and stop
+  min_order_value: 10       # exchanges reject tiny orders
+
+costs:                   # used by backtest and paper mode
+  fee: 0.001             # 0.1% per trade (Binance spot standard)
+  slippage: 0.0005
+
+paper:
+  starting_cash: 10000
+
+live:
+  # Max money (in quote coin) the bot may use, even if the account holds more.
+  # Start small, e.g. 100. Applies to demo and live.
+  capital_limit: 100
+
+backtest:
+  days: 365
+  starting_cash: 10000
+  data_exchange: null    # exchange to download history from (null = exchange.id)
+
+loop:
+  poll_seconds: 30       # how often the bot checks prices for stop-losses

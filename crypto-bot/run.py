@@ -2,6 +2,7 @@
 """Crypto trading bot.
 
   python run.py backtest            test the strategy on past data (no account needed)
+  python run.py robustness          is the backtest profit real or luck? (cost stress, periods, settings)
   python run.py paper               live prices, simulated money (no account needed)
   python run.py check --mode demo   test your demo API keys
   python run.py demo                real orders on the exchange TESTNET (fake money)
@@ -71,6 +72,28 @@ def cmd_backtest(cfg, args) -> None:
         print("  Tip: pip install quantstats  for a full HTML report with charts")
 
 
+def cmd_robustness(cfg, args) -> None:
+    from bot.data import fetch_history
+    from bot.exchange import connect, usable_symbols
+    from bot.robustness import run_robustness
+
+    days = args.days or 730
+    ex_id = args.exchange or cfg["backtest"].get("data_exchange") or cfg["exchange"]["id"]
+    ex = connect(cfg, "public", ex_id)
+    symbols = usable_symbols(ex, cfg["symbols"])
+    warmup_days = cfg["strategy"]["trend_ema"] * 1.5 * ex.parse_timeframe(cfg["timeframe"]) / 86400
+    data = {s: fetch_history(ex, s, cfg["timeframe"], days + int(warmup_days) + 1) for s in symbols}
+    print(f"Robustness test: {ex.id} {cfg['timeframe']} ~{days} days, {', '.join(symbols)}")
+    checks = run_robustness(cfg, data, ex.parse_timeframe(cfg["timeframe"]) * 1000)
+    print("\n  Robustness gate:")
+    for ok, text in checks:
+        print(f"    [{'x' if ok else ' '}] {text}")
+    passed = sum(ok for ok, _ in checks)
+    print(f"\n  {passed}/{len(checks)} passed. " + (
+        "Looks robust enough to try on demo." if passed == len(checks) else
+        "Some checks failed: treat backtest profits with suspicion and rely on demo results."))
+
+
 def cmd_check(cfg, args) -> None:
     from bot.exchange import connect, fetch_prices, usable_symbols
     ex = connect(cfg, args.mode)
@@ -123,6 +146,9 @@ def main() -> None:
     b.add_argument("--days", type=int)
     b.add_argument("--exchange", help="download history from this exchange instead")
     b.add_argument("--quote", help="use this quote coin for history, e.g. USD")
+    rb = sub.add_parser("robustness")
+    rb.add_argument("--days", type=int)
+    rb.add_argument("--exchange", help="download history from this exchange instead")
     for name in ("paper", "demo", "live"):
         sub.add_parser(name)
     for name in ("check", "report", "status", "close-all"):
@@ -136,6 +162,8 @@ def main() -> None:
 
     if args.cmd == "backtest":
         cmd_backtest(cfg, args)
+    elif args.cmd == "robustness":
+        cmd_robustness(cfg, args)
     elif args.cmd in ("paper", "demo", "live"):
         from bot.runner import run
         run(cfg, args.cmd)

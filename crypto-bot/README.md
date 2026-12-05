@@ -79,6 +79,17 @@ Trades are saved to `logs/backtest_trades.csv`, and a full report with charts
 [quantstats](https://github.com/ranaroussi/quantstats).
 If Binance blocks your country, use other data: `python run.py backtest --exchange kucoin`
 
+### Step 1b: Robustness check (is the profit real or luck?)
+
+```
+python run.py robustness
+```
+It re-runs the backtest with **double fees**, in **4 separate time periods**, and with
+**12 nearby settings**. A strategy that only works in one of these is probably luck.
+Result on 2 years of KuCoin data (Dec 2026): **4/4 checks passed**. Still profitable with double
+costs (+8.3%), profitable in 3 of 4 half-years, beat buy & hold in all 4, and 11 of 12 nearby
+settings were profitable. Run it again after changing anything in `config.yaml`.
+
 ## Step 2: Paper trading (no account)
 
 ```
@@ -143,6 +154,7 @@ Lists like that go around on X. What each one means for this bot:
 | ranaroussi/quantstats | **Used**: makes the backtest HTML report |
 | kernc/backtesting.py, ta-lib-python | Not needed: this bot has its own backtester and indicators, and the backtester runs the exact code that trades live |
 | hyperliquid-dex/hyperliquid-python-sdk | Not needed: ccxt already supports Hyperliquid (`id: hyperliquid`). Its perpetual futures use leverage, so they're much riskier |
+| roan-maverick/ai-trading-strategy-agents | **Idea used**: its "robustness gate" inspired `python run.py robustness` (cost stress, separate periods, nearby settings) |
 | TauricResearch/TradingAgents, virattt/ai-hedge-fund, HKUDS/Vibe-Trading | LLM "research team" agents, mostly for stocks. They could be added as an optional AI veto before each buy, but each check costs API money and has no proven edge |
 | google-research/timesfm, FinRL | Forecasting and reinforcement-learning research. Easy to overfit; experiment with them in backtest only |
 | edgartools, ib_async, alphalens, dexter, FinRobot, QuantConnect MCP | Stock-market tools (SEC filings, Interactive Brokers, factor research); not for this crypto bot |

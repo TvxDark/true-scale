@@ -35,3 +35,8 @@ final3d/*_upload_text.md
 final_long/work-*/
 final_long/.*hf-transaction*/
 final_long/*.out
+
+# Shorts cut from the long video (scratch)
+final_long/shorts/_*/
+final_long/shorts/_*.png
+final_long/shorts/*_upload_text.md

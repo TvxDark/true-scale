@@ -336,6 +336,89 @@ w.scene.add(orbitLine);
 const tiltU = Array.from({ length: 4 }, () => { const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.SphereGeometry(0.55, 96, 48), new THREE.MeshStandardMaterial({ map: w.T.uranus, roughness: 1 }));
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.8, 8), new THREE.MeshBasicMaterial({ color: 0xffd60a })); g.add(s, rod); g.rotation.z = rad(97.8); w.scene.add(g); return g; });
 
+
+// ================================================================ v3 additions
+// Great Red Spot centre on the texture (u 0.366, v 0.613) as a direction on the Jupiter sphere
+const grsLocal = (() => { const ph = 0.366 * Math.PI * 2, th = 0.613 * Math.PI; return V3(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); })();
+// Juno (metres): hexagonal bus, titanium vault, high-gain dish, three long solar wings
+const juno = new THREE.Group();
+{ const foil = new THREE.MeshStandardMaterial({ color: 0x2a2a30, metalness: 0.6, roughness: 0.45, envMap: w.env });
+  const ti = new THREE.MeshStandardMaterial({ color: 0xc2bbae, metalness: 0.85, roughness: 0.28, envMap: w.env, envMapIntensity: 1.3, emissive: 0x2a2620 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.5, side: THREE.DoubleSide });
+  const cell = new THREE.MeshStandardMaterial({ color: 0x24408f, metalness: 0.4, roughness: 0.3, envMap: w.env, envMapIntensity: 1.5, emissive: 0x0a1638, side: THREE.DoubleSide });
+  juno.add(new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 1.6, 6), foil));
+  const vault = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.1), ti); vault.position.set(0.55, 1.2, 0.2); juno.add(vault); juno.userData.vault = vault;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 8), white); mast.position.set(-0.6, 1.5, -0.3); juno.add(mast);
+  const prof = []; for (let i = 0; i <= 30; i++) { const r = 1.25 * i / 30; prof.push(new THREE.Vector2(r, r * r / 3.2)); }
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), white); dish.position.set(-0.6, 2.2, -0.3); juno.add(dish);
+  for (let i = 0; i < 3; i++) { const arm = new THREE.Group(); arm.rotation.y = i * Math.PI * 2 / 3; juno.add(arm);
+    for (let q = 0; q < 4; q++) { if (i === 0 && q === 3) continue;
+      const pn = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 2.65), cell); pn.position.set(3.05 + q * 2.25, 0, 0); arm.add(pn);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.03, 2.72), white); fr.position.set(3.05 + q * 2.25, -0.035, 0); arm.add(fr); }
+    if (i === 0) { const boom = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 0.22), white); boom.position.set(3.05 + 3 * 2.25, 0, 0); arm.add(boom); } }
+  w.scene.add(juno); }
+// Saturn ring rain: ice following magnetic field lines from the rings down to mid-latitudes
+const NRR = 2200, rrGeo = new THREE.BufferGeometry(), rrP = new Float32Array(NRR * 3); rrGeo.setAttribute("position", new THREE.BufferAttribute(rrP, 3));
+const ringRain = new THREE.Points(rrGeo, new THREE.PointsMaterial({ color: 0xd6ecff, size: 0.016, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+ringRain.frustumCulled = false; SAT.g.add(ringRain);
+const RRS = (() => { const r = mulberry32(51); return Array.from({ length: NRR }, () => [1.45 + 0.55 * r(), r() * Math.PI * 2, r(), r() < 0.5 ? 1 : -1]); })();
+function ringRainUpd(t) {
+  for (let i = 0; i < NRR; i++) { const [L, a, ph, sg] = RRS[i]; const lm = Math.acos(Math.sqrt(1 / L)), f = (ph + t * 0.1) % 1, lat = sg * lm * f, r = L * Math.cos(lat) ** 2;
+    rrP.set([r * Math.cos(lat) * Math.cos(a), r * Math.sin(lat) * 0.92, r * Math.cos(lat) * Math.sin(a)], i * 3); }
+  rrGeo.attributes.position.needsUpdate = true; }
+// Uranus magnetic field: dipole tilted 59 deg and shifted off-centre, spinning with the planet
+const magG = new THREE.Group(); URA.m.add(magG);
+{ const mat = new THREE.LineBasicMaterial({ color: 0x7fe6ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (const L of [1.7, 2.4, 3.3]) for (let j = 0; j < 10; j++) { const a = j / 10 * Math.PI * 2, lm = Math.acos(Math.sqrt(1 / L)); const pts = [];
+    for (let i = 0; i <= 90; i++) { const lat = -lm + 2 * lm * i / 90, r = L * Math.cos(lat) ** 2; pts.push(V3(r * Math.cos(lat) * Math.cos(a), r * Math.sin(lat), r * Math.cos(lat) * Math.sin(a))); }
+    magG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat)); }
+  magG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 3.4, 8), new THREE.MeshBasicMaterial({ color: 0x7fe6ff })));
+  magG.position.set(0.08, -0.3, 0); magG.rotation.z = rad(59); }
+const spinRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 3.0, 8), new THREE.MeshBasicMaterial({ color: 0xffd60a })); URA.g.add(spinRod);
+// Neptune true colour: a pale greenish-blue veil over the old deep-blue look
+const nepShell = new THREE.Mesh(new THREE.SphereGeometry(1.004, 96, 48), new THREE.MeshStandardMaterial({ color: 0xa9d3dc, roughness: 1, transparent: true, opacity: 0, depthWrite: false }));
+NEP.m.add(nepShell);
+// "predicted here" circle for the discovery of Neptune
+const predRing = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 128), new THREE.MeshBasicMaterial({ color: 0xffd60a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthTest: false }));
+w.scene.add(predRing);
+// Neptune's first full lap since discovery: 1846 -> 2011
+const LAP0 = 2.2; const lapArc = makeTrail(w, Array.from({ length: 129 }, (_, i) => V3(Math.cos(LAP0 - i / 128 * Math.PI * 2) * 6, 0, Math.sin(LAP0 - i / 128 * Math.PI * 2) * 6)), 0.035, 0xffd60a, 0.9, 600);
+// Triton: retrograde moon, spiralling in, torn into a ring
+const triton = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.MeshStandardMaterial({ map: w.T.moon, color: 0xf0dcd4, roughness: 1 })); w.scene.add(triton);
+const tritonOrbit = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 256 }, (_, i) => V3(Math.cos(i / 256 * Math.PI * 2), 0, Math.sin(i / 256 * Math.PI * 2)))),
+  new THREE.LineBasicMaterial({ color: 0xffd60a, transparent: true, opacity: 0.4 })); w.scene.add(tritonOrbit);
+const NTR = 3000, trGeo = new THREE.BufferGeometry(), trP = new Float32Array(NTR * 3);
+{ const r = mulberry32(73); for (let i = 0; i < NTR; i++) { const rr = 1.55 + 0.4 * Math.pow(r(), 0.7), a = r() * Math.PI * 2; trP.set([rr * Math.cos(a), (r() - 0.5) * 0.012, rr * Math.sin(a)], i * 3); } }
+trGeo.setAttribute("position", new THREE.BufferAttribute(trP, 3));
+const tritonRing = new THREE.Points(trGeo, new THREE.PointsMaterial({ color: 0xf2e2dc, size: 0.02, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+w.scene.add(tritonRing);
+const TILT_T = 0.35;
+// Shoemaker-Levy 9 (1994): a string of comet fragments, impact flashes, dark scars at ~44 deg S on Jupiter
+const SL_N = 21, SL_LAT = rad(-44), SL_G = 6;
+const scarTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  [[0, "rgba(22,12,6,0.95)"], [0.28, "rgba(30,17,8,0.85)"], [0.4, "rgba(70,45,22,0.3)"], [0.52, "rgba(26,15,7,0.75)"], [0.64, "rgba(34,20,9,0.4)"], [0.85, "rgba(40,25,10,0.15)"], [1, "rgba(0,0,0,0)"]].forEach(([o, c]) => g.addColorStop(o, c));
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const slFrag = Array.from({ length: SL_N }, () => { const s = makeGlow(w, 0xdfefff); w.scene.add(s); return s; });
+const slFlash = makeGlow(w, 0xfff0d0); w.scene.add(slFlash);
+const slScar = new THREE.Group(); JUP.m.add(slScar);
+{ const r = mulberry32(94); for (let i = 0; i < SL_N; i++) { const lon = -0.5 + i * 0.05 + (r() - 0.5) * 0.02, sz = i === SL_G ? 0.075 : 0.012 + 0.03 * Math.pow(r(), 2);
+  const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: scarTex, transparent: true, opacity: 0, depthWrite: false }));
+  const p = V3(Math.cos(SL_LAT) * Math.sin(lon), Math.sin(SL_LAT), Math.cos(SL_LAT) * Math.cos(lon)); d.position.copy(p.clone().multiplyScalar(1.004));
+  d.quaternion.setFromUnitVectors(V3(0, 0, 1), p); d.scale.setScalar(sz); slScar.add(d); } }
+// Saturn's 2010-11 Great Storm: bright points around ~33 deg N, revealed head-first until the tail wraps the planet
+const STN = 2600, stGeo = new THREE.BufferGeometry(), stP = new Float32Array(STN * 3);
+{ const r = mulberry32(31); for (let i = 0; i < STN; i++) { const f = i / STN, head = f < 0.06; const lon = head ? (r() - 0.5) * 0.35 : 0.17 + f * Math.PI * 2 * 0.97;
+  const lat = rad(33) + (r() - 0.5) * rad(head ? 7 : 4.5) + Math.sin(lon * 5) * rad(1.2); const rr = 1.004;
+  stP.set([rr * Math.cos(lat) * Math.sin(lon), rr * Math.sin(lat), rr * Math.cos(lat) * Math.cos(lon)], i * 3); } }
+stGeo.setAttribute("position", new THREE.BufferAttribute(stP, 3));
+const satStorm = new THREE.Points(stGeo, new THREE.PointsMaterial({ color: 0xfffbe8, size: 0.03, transparent: true, opacity: 0.85, depthWrite: false })); SAT.m.add(satStorm);
+// helmet visor: suit integrity drops as each dive goes deeper (per shot: [start, end] %)
+const VIS = { jup_dive1: [100, 96], jup_dive2: [96, 90], jup_dive3: [90, 84], jup_storm: [84, 76], jup_dive4: [76, 62], jup_dive5: [62, 36], jup_liquid: [36, 12], jup_liquid2: [12, 0],
+  sat_wind1: [100, 88], sat_wind2: [88, 74], sat_wind3: [74, 60], sat_deep: [60, 32],
+  ura_dive1: [100, 94], ura_dive2: [94, 84], ura_dive3: [84, 72], ura_smell: [72, 64], diamond: [24, 8],
+  nep_wind1: [100, 84], nep_wind2: [84, 64], nep_wind3: [64, 44], nep_wind4: [44, 28], diamond2: [14, 2] };
+function visor(v) { const el = $("visor"); el.style.opacity = 1; $("vi").textContent = Math.max(0, Math.round(v)); el.classList.toggle("low", v < 40); }
+
 // ================================================================ helpers
 function setSun(v) { w.SUN.copy(v).normalize(); w.sunLight.position.copy(w.SUN); w.sunSprite.position.copy(w.SUN).multiplyScalar(400); }
 function setFov(f) { w.cam.fov = f; w.cam.updateProjectionMatrix(); w.bgCam.fov = f; w.bgCam.updateProjectionMatrix(); }
@@ -432,6 +515,9 @@ function reset(t) {
   hexMesh.visible = false; HEX_U.time.value = t; spotMat.opacity = 0; satRing.visible = true; uRing.visible = true; URING_U.op.value = 1;
   LAB.forEach((e) => (e.style.opacity = 0)); HUD.style.opacity = 0; $("trench").style.opacity = 0;
   setSun(V3(-0.75, 0.35, 0.56)); ringUpd(t); plasma.material.color.set(0xff9a40); trailMat.color.set(0xffb060);
+  juno.visible = ringRain.visible = magG.visible = spinRod.visible = nepShell.visible = predRing.visible = lapArc.visible = false;
+  triton.visible = tritonOrbit.visible = tritonRing.visible = false; $("visor").style.opacity = 0;
+  slFrag.forEach((f) => (f.visible = false)); slFlash.visible = false; slScar.visible = false; satStorm.visible = false; triton.material.color.set(0xf0dcd4);
   chunks.visible = false; you.material.opacity = 1; plasma.material.opacity = 1; trailMat.opacity = 0.85; casFoil.emissiveIntensity = 0; cassini.userData.white.emissiveIntensity = 0;
 }
 
@@ -614,6 +700,111 @@ function render(t) {
       c.scr(0, 0.0, 0.0, n === 1 ? clamp((lt - 0.4) * 3) : 0, "HEAT FROM INSIDE"); c.scr(1, 0.55, -0.12, n === 2 ? clamp((lt - 1.4) * 3) : 0, "DIAMOND LAYER?"); break; }
     case "nep_spot2": show(NEP, 2.2, t); setSun(V3(-0.55, 0.25, 0.8)); spotMat.opacity = 1 - ease(clamp((lt - 0.3) / (dur - 0.6)));
       frame(V3(0, 0, 0), V3(0.25, 0.08, 1), lerp(3.6, 3.4, k), W * 0.6, H * 0.5); break;
+
+    // ------------------------------------------------ v3 shots
+    case "jup_grs": case "jup_grs2": { const a = S.shot === "jup_grs";
+      const az = Math.atan2(-Math.cos(0.366 * Math.PI * 2), Math.sin(0.366 * Math.PI * 2)); show(JUP, -0.18 - az - t * 0.03 + lt * 0.012, t); JUP.g.updateMatrixWorld(true);
+      const g = JUP.m.localToWorld(grsLocal.clone()), n = g.clone().normalize(); w.sunSprite.visible = false; setSun(n.clone().add(V3(-0.5, 0.35, 0.25)));
+      frame(g, n.clone().add(V3(0.05, 0.3, 0.12)).normalize(), a ? lerp(1.75, 1.2, ease(k)) : lerp(0.95, 0.8, k), W / 2, H * 0.55);
+      if (a) { const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), e = on(S.s + 3.0, 0.6); earth.group.visible = e > 0.01; earth.group.scale.setScalar(0.0891 * e);
+        const ep = g.clone().addScaledVector(n, 0.12).addScaledVector(R, 0.3); earth.group.position.copy(ep); earth.spin(3.2 + t * 0.05);
+        label(0, ep.clone().add(V3(0, -0.1, 0)), e, "EARTH", 30); label(1, g, on(S.s + 1.2), "GREAT RED SPOT", 70); }
+      break; }
+    case "jup_spin": show(JUP, 0.6 + lt * 1.3, t); w.sunSprite.visible = false; setSun(V3(-0.5, 0.3, 0.8));
+      frame(V3(0, 0, 0), V3(-0.1, 0.15, 1), lerp(3.35, 3.1, easeOut(k)), W * 0.64, H * 0.53); break;
+    case "jup_storm": { w.sunSprite.visible = false; stage("nh4sh", "water", 0.7, t); const z = lerp(100, 120, k); hud(z);
+      diveCam(-z * 2.2, 0.4 + t * 0.03, -62, t * 3);
+      let fl = 0; for (const [tt, a] of [[0.5, 1], [1.4, 0.6], [2.3, 1], [3.3, 0.8], [4.4, 1], [5.4, 0.7], [6.5, 1], [7.6, 0.6], [8.7, 1], [9.8, 0.8], [10.9, 1], [12, 0.7]])
+        fl += a * Math.exp(-Math.pow((lt - tt) / 0.05, 2)) + 0.5 * a * Math.exp(-Math.pow((lt - tt - 0.13) / 0.04, 2));
+      deckU.forEach((u, j) => { u.glowCol.value.setRGB(0.8, 0.88, 1.0); u.glow.value = fl * (j % 3 === 0 ? 1.8 : 0.5); });
+      skyU.bot.value.lerp(new THREE.Color(0.75, 0.8, 1.0), clamp(fl * 0.45)); skyU.top.value.lerp(new THREE.Color(0.6, 0.65, 0.85), clamp(fl * 0.3)); break; }
+    case "juno": case "juno2": { const a = S.shot === "juno"; show(JUP, 0.6, t); JUP.g.scale.setScalar(110); JUP.g.position.set(-25, -55, -190);
+      w.sunSprite.visible = false; setSun(V3(0.6, 0.45, 0.65)); w.ambient.intensity = 0.25; juno.visible = true; juno.position.set(0, 0, 0); juno.rotation.set(0.42, t * 0.21, 0.12);
+      const ang = a ? 0.35 + lt * 0.035 : 0.75 + lt * 0.03, d = a ? lerp(26, 22, ease(k)) : lerp(10.5, 8.5, ease(k));
+      lookFrom(V3(Math.sin(ang) * d, a ? 7 : 6.5, Math.cos(ang) * d), V3(0, a ? -1.5 : 0.6, 0), V3(0, 1, 0), 0.05, 1e5);
+      if (!a) { juno.updateMatrixWorld(true); label(0, juno.userData.vault.getWorldPosition(new THREE.Vector3()), on(S.s + 0.6), "TITANIUM VAULT", -80); }
+      else label(0, V3(0, 2.6, 0), on(S.s + 0.8), "JUNO", -70);
+      break; }
+    case "sat_ringrain": case "sat_ringrain2": { const a = S.shot === "sat_ringrain"; show(SAT, 1.0, t); setSun(V3(-0.55, 0.4, 0.75)); w.sunSprite.visible = false;
+      ringRain.visible = true; ringRainUpd(t); ringRain.material.opacity = 0.85 * clamp(lt * 1.5);
+      ringUpd(t, 0, a ? 1 : lerp(1, 0.18, ease(clamp((lt - 0.8) / (dur - 1.2)))));
+      frame(V3(0, 0, 0), V3(-0.25, 0.3, 1), a ? lerp(4.4, 3.8, ease(k)) : lerp(5.6, 6.2, ease(k)), W * 0.5, H * 0.53); break; }
+    case "ura_smell": { w.sunSprite.visible = false; stage("ura_top", "ura_deep", 0.25, t, 0.1, 0.2);
+      deckU.forEach((u) => { u.tint.value.lerp(new THREE.Color(0.86, 0.95, 0.55), 0.4); u.fogCol.value.lerp(new THREE.Color(0.35, 0.42, 0.2), 0.3); });
+      diveCam(-140 - lt * 8, 0.9 + t * 0.02, -25, t * 2); break; }
+    case "ura_mag": { show(URA, 0.5 + lt * 0.55, t); URING_U.op.value = 0.15; setSun(V3(-0.3, 0.3, 0.9)); w.sunSprite.visible = false; w.ambient.intensity = 0.2;
+      magG.visible = spinRod.visible = true; frame(V3(0, 0, 0), V3(0.18, 0.15, 1), lerp(10.5, 9.4, ease(k)), W * 0.5, H * 0.53);
+      URA.g.updateMatrixWorld(true); label(0, URA.g.localToWorld(V3(0, 1.55, 0)), on(S.s + 0.6), "SPIN AXIS", 48); label(1, magG.localToWorld(V3(0, 1.75, 0)), on(S.s + 1.6), "MAGNETIC AXIS", -62); break; }
+    case "voy_uranus2": { show(URA, 0.5, t); setSun(V3(-0.55, 0.25, 0.8)); frame(V3(0, 0, 0), V3(0.25, 0.08, 1), lerp(5.2, 4.8, k), W * 0.66, H * 0.5);
+      voyager.visible = true; const head = w.unproj(lerp(W * 0.3, W * 0.42, k), H * lerp(0.5, 0.46, k), 0.32); voyager.position.copy(head); voyager.scale.setScalar(0.0105); voyager.rotation.set(0.25, -0.7, 0.1);
+      fxLines(t, "wind", 30, 1.4, 0.32 * clamp((lt - 1) * 0.8), 0xffd9a0); label(0, head, on(S.s + 0.4), "VOYAGER 2", -90); break; }
+    case "nep_math": { show(NEP, 2.2, t); setSun(V3(-0.45, 0.25, 0.85)); w.sunSprite.visible = false; const f = ease(clamp((lt - 2.2) / (dur - 2.6)));
+      const d = loglerp(160, 5.5, f); frame(V3(0, 0, 0), V3(0.05, 0.06, 1), d, W * 0.5, H * 0.53);
+      predRing.visible = true; predRing.quaternion.copy(w.cam.quaternion); const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), U = V3(0, 1, 0).applyQuaternion(w.cam.quaternion);
+      const pc = V3(0, 0, 0).addScaledVector(R, -0.06 * 160).addScaledVector(U, 0.035 * 160); predRing.position.copy(pc); predRing.scale.setScalar(0.11 * 160); const fo = 1 - clamp(f / 0.22); predRing.material.opacity = 0.9 * fo * on(S.s + 0.3);
+      label(0, pc.clone().addScaledVector(U, 0.11 * 160), on(S.s + 0.4) * fo, "PREDICTED", -30); label(1, V3(0, 0, 0), on(S.s + 1.4) * (f < 0.6 ? 1 : 0), "FOUND", 50); break; }
+    case "nep_orbit": { w.sunSprite.visible = false; w.sunLight.intensity = 0; sunPL.visible = true; w.ambient.intensity = 0.1; sun.mesh.visible = true; sun.mesh.scale.setScalar(0.6); sun.uniforms.time.value = t;
+      orbitLine.visible = true; const f = ease(clamp((lt - 0.6) / (dur - 1.2))), a = LAP0 - f * Math.PI * 2;
+      NEP.g.visible = true; NEP.g.position.set(Math.cos(a) * 6, 0, Math.sin(a) * 6); NEP.g.scale.setScalar(0.42); NEP.m.rotation.y = t; lapArc.visible = true; lapArc.reveal(f);
+      lookFrom(V3(0, 9.5, 10.5), V3(0, -0.6, 0), V3(0, 1, 0), 0.01, 1e4);
+      label(0, V3(Math.cos(LAP0) * 6, 0.7, Math.sin(LAP0) * 6), on(S.s + 0.4), "1846", -10); label(1, NEP.g.position.clone().add(V3(0, 0.7, 0)), f > 0.97 ? 1 : 0, "2011", -10);
+      label(4, V3(0, -0.9, 0), on(S.s + 0.3), "SUN", 30); break; }
+    case "nep_color": { show(NEP, 2.2, t); setSun(V3(-0.45, 0.3, 0.85)); w.sunSprite.visible = false; NEP.g.position.set(-1.25, 0, 0);
+      const f = ease(clamp((lt - 2.2) / 2.4)); nepShell.visible = true; nepShell.material.opacity = 0.6 * f;
+      URA.g.visible = true; URA.g.position.set(1.35, 0, 0); URA.g.scale.setScalar(1.03); URA.m.rotation.y = 0.5 + t * 0.03; URING_U.op.value = 0.04; const u = on(S.s + 5.0, 0.6);
+      URA.g.scale.setScalar(1.03 * Math.max(0.001, u)); frame(V3(lerp(-1.25, 0.05, ease(u)), 0, 0), V3(0, 0.1, 1), lerp(4.8, 6.3, ease(u)), W / 2, H * lerp(0.57, 0.55, ease(u)));
+      label(0, V3(-1.25, 1.08, 0), 1, f < 0.5 ? "OLD, ENHANCED" : "REAL COLOUR", -34); label(1, V3(1.35, 1.1, 0), u, "URANUS", -34); break; }
+    case "triton": case "triton2": { const b = S.shot === "triton2"; show(NEP, 2.2 + lt * 0.5, t); setSun(V3(-0.5, 0.35, 0.8)); w.sunSprite.visible = false;
+      const f = b ? ease(clamp(lt / (dur - 0.4))) : 0, R = b ? lerp(4.2, 1.75, f) : 4.2, ang = 0.6 + lt * 0.45 + (b ? 2.5 + f * 4 : 0);
+      tritonOrbit.visible = !b || f < 0.8; tritonOrbit.scale.setScalar(R); tritonOrbit.rotation.set(TILT_T, 0, 0); tritonOrbit.material.opacity = 0.4 * (b ? 1 - clamp((f - 0.6) / 0.2) : on(S.s + 0.3));
+      const tp = V3(Math.cos(ang) * R, 0, Math.sin(ang) * R).applyAxisAngle(V3(1, 0, 0), TILT_T); const brk = b ? clamp((f - 0.78) / 0.17) : 0;
+      triton.visible = brk < 0.99; triton.position.copy(tp); triton.scale.setScalar(0.13 * (1 - brk)); triton.rotation.y = t * 0.2;
+      tritonRing.visible = brk > 0; tritonRing.rotation.set(TILT_T, t * 0.12, 0); tritonRing.material.opacity = 0.9 * brk;
+      frame(V3(0, 0, 0), V3(0.1, 0.55, 1), b ? lerp(14.5, 9.0, ease(k)) : lerp(15.5, 14.5, k), W * 0.5, H * 0.47);
+      label(0, tp, triton.visible ? on(S.s + 0.5) : 0, "TRITON", -45); if (b) label(1, V3(0, -1.1, 0), brk, "NEW RINGS?", 40); break; }
+    case "jup_star": { show(JUP, 0.6, t); JUP.g.position.set(-1.3, 0, 0); w.sunSprite.visible = false; setSun(V3(0.95, 0.15, 0.45)); w.ambient.intensity = 0.16;
+      const e = on(S.s + 1.6, 0.9); sun.mesh.visible = e > 0.01; sun.mesh.position.set(1.55, 0, 0); sun.mesh.scale.setScalar(0.9 * ease(e)); sun.uniforms.time.value = t;
+      sun.corona.scale.setScalar(2.6); sun.corona.material.opacity = 0.55 * e;
+      frame(V3(0.12, 0, 0), V3(-0.08, 0.12, 1), lerp(8.2, 7.6, ease(k)), W / 2, H * 0.5);
+      label(0, V3(-1.3, -1.05, 0), on(S.s + 0.4), "JUPITER", 30); label(1, V3(1.55, -1.0, 0), e, "A SMALL STAR", 30); break; }
+    case "sl9": case "sl9b": { const a = S.shot === "sl9"; show(JUP, 0.9, t); JUP.g.updateMatrixWorld(true); slScar.visible = true; w.sunSprite.visible = false;
+      const t0 = runStart(i, "sl9"), T1 = t0 + 1.4, step = Math.max(0.18, (SH[i].e - t0 - 3.2) / SL_N);
+      const G = JUP.m.localToWorld(slScar.children[SL_G].position.clone()), n = G.clone().normalize(); setSun(n.clone().add(V3(-0.45, 0.4, 0.3)));
+      if (a) frame(V3(0, 0, 0), n.clone().add(V3(0.15, 0.55, 0.1)).normalize(), lerp(3.6, 3.2, ease(k)), W * 0.5, H * 0.53);
+      else frame(G, n.clone().add(V3(0.05, 0.35, 0.1)).normalize(), lerp(0.95, 0.75, ease(k)), W * 0.5, H * 0.56);
+      const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), U = V3(0, 1, 0).applyQuaternion(w.cam.quaternion), D = R.clone().multiplyScalar(-0.75).add(U.clone().multiplyScalar(0.62)).normalize();
+      let last = -1; slScar.children.forEach((d, j) => { const th = T1 + j * step; d.material.opacity = 0.82 * clamp((t - th - 0.25) / 1.2);
+        const P = JUP.m.localToWorld(d.position.clone()); const f = slFrag[j]; const dd = (th - t) * 0.75;
+        f.visible = a && dd > 0 && dd < 4.5; if (f.visible) { f.position.copy(P).addScaledVector(D, dd); f.scale.setScalar(j === SL_G ? 0.11 : 0.07); f.material.opacity = clamp((4.5 - dd) * 2); }
+        if (t >= th) last = j; });
+      if (a && last >= 0) { const th = T1 + last * step, P = JUP.m.localToWorld(slScar.children[last].position.clone()); const fl = Math.exp(-(t - th) * 3.2);
+        slFlash.visible = fl > 0.02; slFlash.position.copy(P).addScaledVector(n, 0.02); slFlash.scale.setScalar((last === SL_G ? 0.9 : 0.5) * fl); }
+      if (a) label(0, slFrag[Math.min(SL_N - 1, last + 3)].position, last < SL_N - 4 ? on(S.s + 0.6) : 0, "COMET FRAGMENTS", -40);
+      if (!a) { const e = on(S.s + 1.6, 0.6); earth.group.visible = e > 0.01; earth.group.scale.setScalar(0.0891 * e); const ep = G.clone().addScaledVector(n, 0.1).addScaledVector(R, 0.24);
+        earth.group.position.copy(ep); earth.spin(2.6 + t * 0.05); label(0, ep.clone().addScaledVector(U, -0.1), e, "EARTH", 30); label(1, G, on(S.s + 0.5), "IMPACT SCAR", 74); }
+      break; }
+    case "jup_core": { const c = cutaway(JUP, 0, t, S.s, S.e, V3(0.62, 0.38, 0.69), lerp(3.4, 2.5, ease(k)), W * 0.5);
+      coreGlow.scale.setScalar(1.1 + 0.9 * ease(k) + 0.05 * Math.sin(t * 3)); coreGlow.material.opacity = 0.45 + 0.3 * ease(k);
+      c.scr(3, 0.0, 0.0, on(S.s + 0.3), "CORE (FUZZY)"); c.scr(0, 0.0, -0.5, on(S.s + 2.2), "NO SOLID SURFACE"); break; }
+    case "sat_storm": { show(SAT, 1.0, t); SAT.g.updateMatrixWorld(true); satStorm.visible = true;
+      const hp = SAT.m.localToWorld(V3(0, Math.sin(rad(33)), Math.cos(rad(33)))), d = hp.clone().normalize().add(V3(0.1, 0.35, 0)).normalize();
+      setSun(d.clone().add(V3(-0.5, 0.25, 0.1))); ringUpd(t); w.sunSprite.visible = false;
+      frame(V3(0, 0, 0), d, lerp(5.0, 4.4, ease(k)), W * 0.5, H * 0.54);
+      const f = clamp((lt - 0.8) / Math.max(1, dur - 1.6)); stGeo.setDrawRange(0, Math.floor(STN * (0.06 * on(S.s + 0.3, 0.8) + 0.94 * ease(f))));
+      label(0, hp, on(S.s + 0.8) * (1 - on(S.e - 2)), "THE STORM BEGINS", -50); break; }
+    case "miranda": { show(URA, 0.5, t); URA.g.position.set(-38, 9, -95); URA.g.scale.setScalar(26); URING_U.op.value = 0.5; setSun(V3(-0.55, 0.3, 0.75)); w.sunSprite.visible = false;
+      triton.visible = true; triton.position.set(0, 0, 0); triton.scale.setScalar(1); triton.rotation.set(0.3, 1.9 + t * 0.01, 0); triton.material.color.set(0xb9b6b2);
+      frame(V3(0, 0, 0), V3(0.25, 0.12, 1), lerp(3.3, 2.9, ease(k)), W * 0.42, H * 0.55);
+      const R = V3(1, 0, 0).applyQuaternion(w.cam.quaternion), U = V3(0, 1, 0).applyQuaternion(w.cam.quaternion), C = w.cam.position.clone().normalize();
+      const base = R.clone().multiplyScalar(0.93).addScaledVector(U, 0.2).addScaledVector(C, 0.3).normalize(), top = base.clone().multiplyScalar(1.085);
+      const f = ease(clamp((lt - 2.0) / Math.max(1, dur - 2.6))); const head = top.clone().lerp(base.clone().multiplyScalar(1.004), f);
+      if (lt > 1.6) { youAt(head, 0.012, 0.03); label(1, head, on(S.s + 1.8), "YOU", -40); }
+      const [ax, ay] = w.proj(top), [bx, by] = w.proj(base); $("path").style.opacity = on(S.s + 1.0);
+      $("pl").setAttribute("x1", ax); $("pl").setAttribute("y1", ay); $("pl").setAttribute("x2", bx); $("pl").setAttribute("y2", by);
+      label(0, top, on(S.s + 0.8), "~20 km CLIFF", -60); label(2, URA.g.position.clone().add(V3(0, -27.5, 0)), on(S.s + 0.4), "URANUS", 30);
+      $("clk3").textContent = Math.round(12 * f) + " min"; break; }
+    case "verdict": { const W4 = ["THE WORST", "", "", ""]; lineup(t, k, 8.6, { names: W4, labels: [on(S.s + 0.4), 0, 0, 0], pulse: [Math.exp(-lt * 2.5), 0, 0, 0] });
+      frame(V3(lerp(-0.1, -3.9, ease(clamp(k * 1.4))), 0, 0), V3(0.12, 0.13, 1), lerp(8.6, 3.6, ease(clamp(k * 1.4))), W / 2, H * 0.55); break; }
     // ------------------------------------------------ OUTRO
     case "lineup2": lineup(t, k, lerp(9.6, 8.6, easeOut(k))); break;
     case "lineup_deaths": { const W4 = ["CRUSHED", "SHREDDED", "FROZEN", "DIAMONDS"];
@@ -628,7 +819,8 @@ function render(t) {
       if (S.shot === "rocky2") { const [sx] = w.proj(V3(-7, 0, 0)); LAB[3].textContent = "THE SUN"; LAB[3].style.opacity = on(M[3] ?? S.s + 2); LAB[3].style.transform = `translate(${Math.max(140, sx)}px, ${H * 0.78}px) translate(-50%, 0)`; }
       break; }
   }
-  if (S.shot !== "jup_cut3") $("path").style.opacity = 0;
+  if (S.shot !== "jup_cut3" && S.shot !== "miranda") $("path").style.opacity = 0;
+  if (VIS[S.shot]) visor(lerp(VIS[S.shot][0], VIS[S.shot][1], k));
   w.draw();
 }
 

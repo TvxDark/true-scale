@@ -12,6 +12,7 @@
 |---|---|---|---|---|
 | 1 | Fact-check | Web search | — | Every number and claim needs a NASA, ESA, university or major science-outlet source. Say "may" or "scientists think" for hypotheses. |
 | 2 | Voiceover | **Kokoro TTS** (`kokoro-onnx`) | https://github.com/thewh1teagle/kokoro-onnx | Free, offline, open-source. Voice `am_michael`, speed `1.12`, `lang="en-us"`. |
+| 2b | Long-video voice | **Chatterbox TTS** (`chatterbox-tts`, MIT) + **faster-whisper** check | https://github.com/resemble-ai/chatterbox | Free and more natural than Kokoro, but about 6× slower than real time on CPU. `long1/tts_cb.py` speaks one sentence at a time, has Whisper re-hear it, retries up to 4 seeds below a 0.93 match, and writes the same `voice.wav` / `words.json` / `segs.json`. Install: `pip install chatterbox-tts faster-whisper "setuptools<81"` (CPU torch index). |
 | 2a | Voice model files | kokoro-v1.0.onnx + voices-v1.0.bin | https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0 | About 350 MB in total. |
 | 3 | 3D visuals | **Three.js** (r170) | https://threejs.org | Realistic planets with custom shaders. Turn on `logarithmicDepthBuffer: true` for space scales. |
 | 4 | Planet textures | **Solar System Scope** | https://www.solarsystemscope.com/textures/ | CC BY 4.0. **Must credit** "Planet textures: Solar System Scope (CC BY 4.0)" in the description. |

@@ -65,6 +65,17 @@ CSS = """
       #hud b { color: #9fd8ff; font-weight: 900; font-size: 40px; }
       #trench { position: absolute; left: 44px; top: 560px; padding: 8px 18px; border-radius: 12px; background: rgba(0,0,0,.5); font: 800 26px "Inter", sans-serif; color: #9fd8ff; opacity: 0; }
       #trench.hit { color: #ff5d5d; }
+      #visor { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+      #visor .vg { position: absolute; inset: 0; background: radial-gradient(ellipse 78% 74% at 50% 48%, rgba(0,0,0,0) 70%, rgba(110,170,255,.10) 84%, rgba(0,0,0,.6) 100%); }
+      #visor .c { position: absolute; width: 70px; height: 70px; border: 0 solid rgba(159,216,255,.55); }
+      #visor .c1 { left: 30px; top: 30px; border-left-width: 3px; border-top-width: 3px; border-top-left-radius: 18px; }
+      #visor .c2 { right: 30px; top: 30px; border-right-width: 3px; border-top-width: 3px; border-top-right-radius: 18px; }
+      #visor .c3 { left: 30px; bottom: 30px; border-left-width: 3px; border-bottom-width: 3px; border-bottom-left-radius: 18px; }
+      #visor .c4 { right: 30px; bottom: 30px; border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: 18px; }
+      #visor .vs { position: absolute; left: 44px; top: 238px; padding: 10px 20px; border-radius: 12px; background: rgba(0,0,0,.45); font: 800 26px "Inter", sans-serif;
+                   letter-spacing: 1px; color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px #000; }
+      #visor .vs b { color: #7dffb0; font-size: 34px; font-weight: 900; }
+      #visor.low .vs b { color: #ff5d5d; }
       .card { position: absolute; left: 110px; top: 300px; width: 900px; opacity: 0; font-family: "Inter", sans-serif; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.9); }
       .card .k { font: 800 34px "Inter", sans-serif; letter-spacing: 6px; color: #9fd8ff; }
       .card .n { font: 900 190px "Inter", sans-serif; letter-spacing: -6px; line-height: 0.95; margin: 6px 0 18px; }
@@ -203,7 +214,7 @@ def build(skip_music=False):
     clip("sp_lab", "sparkle.mp3", S("u12") + 3.1, 1.2, 0.16); clip("ib_lab1", "impact-bass-2.mp3", S("u12") + 1.35, 1.5, 0.12); clip("ib_lab2", "impact-bass-2.mp3", S("u12") + 2.15, 1.5, 0.12)
     for a, b in (("h5", "h6"), ("s7", "s10"), ("n4", "n8")):
         clip(f"wind_{a}", "wind.wav", S(a) - 0.1, min(14, S(b) - S(a) + 0.4), 0.22 if a != "h5" else 0.16, ' data-fade-out="0.5"')
-    clip("ru_cas", "rumble.wav", S("s17") + 1.0, 5.0, 0.3); clip("im_cas", "impact-bass-2.mp3", segs[SI["s18"]]["e"] - 0.6, 2.0, 0.18)
+    clip("ru_cas", "rumble.wav", S("s17") + 1.0, 5.0, 0.3); clip("ru_sl9", "rumble.wav", S("j2f") + 1.4, 7.0, 0.24); clip("im_sl9", "impact-bass-2.mp3", S("j2g") + 0.1, 2.0, 0.14); clip("im_cas", "impact-bass-2.mp3", segs[SI["s18"]]["e"] - 0.6, 2.0, 0.18)
 
     # ---------------- overlays
     OV, TW = [], []
@@ -216,6 +227,7 @@ def build(skip_music=False):
             inner = P["ttl"].replace("→", Y("→"))
             if P.get("clock"): inner = f'{P["ttl"]} {Y("<span id=clk>0 s</span>")}'
             if P.get("clock2"): inner = f'{P["ttl"]} {Y("<span id=clk2>0 min</span>")}'
+            if P.get("clock3"): inner = f'{P["ttl"]} {Y("<span id=clk3>0 min</span>")}'
             add(f"t_{seg['id']}", "ov ttl", s0, e0, inner)
         if P.get("big"): add(f"b_{seg['id']}", "ov big", s0 + 0.25, e0, P["big"])
         if P.get("sub"): add(f"s_{seg['id']}", "ov sub", s0 + 0.35, e0, P["sub"], "top:136px" if not P.get("big") else "top:252px")
@@ -285,7 +297,9 @@ def build(skip_music=False):
         <line id="pl" x1="0" y1="0" x2="0" y2="0" stroke="#ffd60a" stroke-width="5" stroke-dasharray="14 10"/></svg>
       """ + "".join(f'<div id="lab{j}" class="lab3d" data-layout-ignore></div>' for j in range(1, 7)) + """
       <div id="hud" data-layout-ignore>DEPTH <b id="hz">0</b> km<br>PRESSURE <b id="hp">1</b> bar<br>TEMP <b id="ht">−108</b> °C</div>
-      <div id="trench" data-layout-ignore>MARIANA TRENCH ≈ 1,086 bar</div>"""
+      <div id="trench" data-layout-ignore>MARIANA TRENCH ≈ 1,086 bar</div>
+      <div id="visor" data-layout-ignore><div class="vg"></div><div class="c c1"></div><div class="c c2"></div><div class="c c3"></div><div class="c c4"></div>
+        <div class="vs">SUIT INTEGRITY <b id="vi">100</b>%</div></div>"""
     page = f"""<!doctype html>
 <html lang="en" data-resolution="landscape">
   <head>

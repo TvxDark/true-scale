@@ -47,3 +47,7 @@ _fake/
 # backup of the first voice pass (used to re-voice only edited lines)
 long*/_v1/
 long*/_v2/
+final_long/shorts3/_*/
+final_long/shorts3/work-*/
+final_long/shorts3/.*hf-transaction*/
+final_long/shorts3/*_upload_text.md

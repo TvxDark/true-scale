@@ -13,12 +13,12 @@ Sources (fact-check):
 """
 SEG = [
 # ---------------- HOOK
-dict(id="h1", shot="lineup", say="What if you fell into every giant planet in our solar system?", ttl="WHAT IF YOU FELL INTO", big="EVERY GIANT PLANET?"),
-dict(id="h2", shot="hook_fall", say="Not flew past. Fell in.", ttl="NOT A FLYBY.", sub="A FALL."),
-dict(id="h3", shot="lineup_names", say="Jupiter, Saturn, Uranus, and Neptune."),
-dict(id="h4", shot="cut_tease", say="None of them has a surface you can land on.", ttl="NO SURFACE", sub="ON ANY OF THEM"),
-dict(id="h5", shot="wind_tease", say="But each one would kill you in a completely different way.", ttl="4 PLANETS", big="4 DIFFERENT DEATHS"),
-dict(id="h6", shot="diamond_tease", say="And one of them is literally raining diamonds.", ttl="IT RAINS", big="DIAMONDS"),
+dict(id="h1", shot="hook_fall", say="You're falling into Jupiter, and there's no ground to stop you.", ttl="THERE'S NO", big="GROUND"),
+dict(id="h2", shot="cut_tease", say="No surface. No bottom. Just air, crushing you harder and harder.", ttl="NO SURFACE.", sub="NO BOTTOM."),
+dict(id="h3", shot="lineup_names", say="Now do it four times. Jupiter, Saturn, Uranus, and Neptune."),
+dict(id="h4", shot="wind_tease", say="Each planet kills you in a different way.", ttl="4 PLANETS", big="4 DIFFERENT DEATHS"),
+dict(id="h5", shot="lineup", say="One of them is the worst. Stay to the end to see which.", ttl="ONE IS", big="THE WORST"),
+dict(id="h6", shot="diamond_tease", say="And on two of them, it rains diamonds.", ttl="IT RAINS", big="DIAMONDS"),
 dict(id="h7", shot="jump", say="Let's jump."),
 # ---------------- JUPITER
 dict(id="j1", shot="jup_space", say="First, Jupiter.", card=("1", "JUPITER", "THE CRUSHER")),

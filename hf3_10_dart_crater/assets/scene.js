@@ -280,7 +280,7 @@ function render(t) {
     w.place(V3(0, 0, 0), V3(0.05, 1, 0.42), 7400, 860, 0); setSun(V3(0.3, 1, 0.4));
     const mins = Math.round(lerp(0, 33, ease(clamp((lt - 0.2) / 1.4))));
     $("mins").textContent = "−" + mins + " MIN";
-    label(L.lab1, V3(-RO * 0.72, 0, RO * 0.72), clamp(lt * 3), -40); L.lab1.textContent = "BEFORE";
+    label(L.lab1, V3(-RO * 0.72, 0, -RO * 0.72), clamp(lt * 3), -40); L.lab1.textContent = "BEFORE";
     label(L.lab2, V3(RN * 0.5, 0, -RN * 0.5), clamp((lt - 0.6) * 3), 40); L.lab2.textContent = "AFTER";
   } else if (sc === 9 || sc === 10) {                   // the reveal: one whole side is a crater
     dimo.visible = true; setMorph(1); dimo.rotation.y = 0;

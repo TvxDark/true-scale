@@ -7,7 +7,9 @@ import json, os, shutil, subprocess, sys, glob, html
 import render as R
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SFX = glob.glob("/root/.claude/skills/synced/*/media-use/audio/assets/sfx")[0]
+SFX = os.environ.get("TRUESCALE_SFX") or os.path.join(HERE, "sfx")
+if not os.path.exists(os.path.join(SFX, "whoosh.mp3")):  # first run: synthesise the original SFX set
+    import subprocess as _sp; _sp.run([sys.executable, os.path.join(HERE, "sfx_synth.py")], check=True)
 PAYOFF = {"1_mini_moon": "So enjoy", "2_voyager": "And your message", "3_apophis": "Will it",
           "4_sunspot": "So next", "5_humans_vanish": "But plastic", "6_fortnite_sun": "So who"}
 FRAME = 1 / 30

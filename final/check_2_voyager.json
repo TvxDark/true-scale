@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 489 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/true-scale-shorts/hf_2_voyager/compositions/captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split this sub-composition further into smaller .html files, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 34 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/true-scale-shorts/hf_2_voyager/compositions/captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 2
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "selector": "#captions",
+        "dataAttributes": {
+          "data-composition-file": "compositions/captions.html",
+          "data-composition-id": "captions",
+          "data-start": "0",
+          "data-track-index": "2",
+          "data-track-kind": "captions",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-hf-authored-duration": "32.93"
+        },
+        "sourceFile": "compositions/captions.html",
+        "bbox": {
+          "x": 297.34,
+          "y": 1077.05,
+          "width": 485.32,
+          "height": 95
+        },
+        "time": 1.829,
+        "rect": {
+          "left": 297.34,
+          "top": 1077.05,
+          "right": 782.66,
+          "bottom": 1172.05,
+          "width": 485.32,
+          "height": 95
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "VOYAGER 1.",
+        "message": "<div> \"VOYAGER 1.\" is outside the safe area: TikTok (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.829,
+        "lastSeen": 27.442,
+        "occurrences": 8,
+        "heldMs": 0,
+        "times": [
+          1.829,
+          5.488,
+          9.147,
+          12.806,
+          16.465,
+          20.124,
+          23.783,
+          27.442
+        ]
+      }
+    ],
+    "duration": 32.93,
+    "samples": [
+      1.829,
+      5.488,
+      9.147,
+      12.806,
+      16.465,
+      20.124,
+      23.783,
+      27.442,
+      31.101
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 1,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 15,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.829,
+      9.147,
+      16.465,
+      23.783,
+      31.101
+    ],
+    "checked": 14,
+    "passed": 14
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 264
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  },
+  "saved": {
+    "id": "8414b9f0-1fe4-4bb3-946f-e3722a88c6ed",
+    "revision": "492d90d8-6a85-473f-bdf7-b425608c968c",
+    "report": "/home/user/true-scale-shorts/hf_2_voyager/.hyperframes/artifacts/checks/8414b9f0-1fe4-4bb3-946f-e3722a88c6ed.json",
+    "attribution": "recorded-revision"
+  },
+  "_meta": {
+    "version": "0.10.10",
+    "latestVersion": "0.10.10",
+    "updateAvailable": false,
+    "checkedAt": "2026-12-03T03:07:42.567Z"
+  }
+}

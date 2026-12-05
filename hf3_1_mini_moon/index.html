@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["three"] = new Promise((r) => (window.__threeReady = r));
+    </script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .ov { position: absolute; left: 0; width: 100%; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; color: #fff; }
+      .ttl { top: 280px; font-size: 68px; letter-spacing: -1px; line-height: 1.05; text-shadow: 0 4px 24px rgba(0,0,0,.85); }
+      .sub { top: 372px; font-size: 42px; font-weight: 700; color: #9fd8ff; text-shadow: 0 3px 16px rgba(0,0,0,.9); }
+      .pill { display: inline-block; padding: 14px 36px; border-radius: 999px; background: #ffd60a; color: #0b0d1a; font-size: 72px; }
+      .pill.red { background: #ff4d4d; color: #fff; }
+      .y { color: #ffd60a; }
+      #marker { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; border: 5px solid #ffd60a; border-radius: 50%;
+                box-shadow: 0 0 18px rgba(255,214,10,.8); opacity: 0; }
+      #marker-label { position: absolute; left: 0; top: 0; transform: translate(-50%, -110px); white-space: nowrap; font-family: "Inter", sans-serif;
+                font-weight: 900; font-size: 40px; color: #ffd60a; text-shadow: 0 2px 12px #000; opacity: 0; }
+      #carwrap { position: absolute; left: 0; top: 0; opacity: 0; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+      #credit { position: absolute; bottom: 620px; width: 100%; text-align: center; font: 600 22px "Inter", sans-serif; color: rgba(255,255,255,.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="24.37" data-width="1080" data-height="1920">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+
+      <!-- tracked overlays (positioned from the 3D scene each frame) -->
+      <div id="marker" data-layout-ignore></div>
+      <div id="marker-label" data-layout-ignore>MOON #2?</div>
+      <div id="carwrap" data-layout-ignore>
+        <svg id="car" viewBox="0 0 450 150" width="450" height="150" fill="none" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M10 112 L14 82 Q18 70 34 67 L112 58 Q140 24 196 18 L282 18 Q326 22 352 56 L410 66 Q438 72 440 92 L440 112" />
+          <path d="M10 112 L66 112 M136 112 L322 112 M392 112 L440 112" />
+          <circle cx="101" cy="112" r="30" /><circle cx="357" cy="112" r="30" />
+          <path d="M128 58 Q150 32 196 28 L232 28 L232 58 Z M246 28 L282 28 Q316 32 336 58 L246 58 Z" stroke-width="4" />
+        </svg>
+        <div style="text-align:center;font:800 38px Inter,sans-serif;color:#fff;margin-top:8px;text-shadow:0 2px 10px #000">CAR ≈ 4.5 m</div>
+      </div>
+      <div id="bar" class="ov" style="top:0;opacity:0" data-layout-ignore>
+        <div id="barline" style="position:absolute;height:6px;background:#ffd60a;border-radius:3px"></div>
+        <div id="barlabel" style="position:absolute;font-size:44px;color:#ffd60a;text-shadow:0 2px 10px #000">2 m</div>
+      </div>
+
+      <!-- titles -->
+      <div id="t1" class="ov ttl clip" data-start="0.15" data-duration="2.9"><div id="t1i">EARTH HAS <span class="y">2 MOONS</span></div></div>
+      <div id="t2" class="ov ttl clip" data-start="3.15" data-duration="5.2"><div id="t2i"><span class="pill">2026 QQ8</span></div></div>
+      <div id="t2b" class="ov sub clip" data-start="4.4" data-duration="3.95" style="top:410px"><div id="t2bi">~2 METRES WIDE</div></div>
+      <div id="t3" class="ov ttl clip" data-start="8.4" data-duration="1.55"><div id="t3i">SMALLER THAN A <span class="y">CAR</span></div></div>
+      <div id="t4" class="ov ttl clip" data-start="12.0" data-duration="2.88"><div id="t4i">OUR MOON: <span class="y">3,474 km</span></div></div>
+      <div id="t4b" class="ov sub clip" data-start="12.6" data-duration="2.28"><div id="t4bi">1.7 MILLION TIMES WIDER</div></div>
+      <div id="t5" class="ov ttl clip" data-start="14.95" data-duration="3.15"><div id="t5i"><span class="pill" style="font-size:58px">CAPTURED: APRIL 2026</span></div></div>
+      <div id="t6" class="ov ttl clip" data-start="18.12" data-duration="2.04"><div id="t6i"><span class="pill red" style="font-size:58px">LEAVING: DECEMBER 2026</span></div></div>
+      <div id="t7" class="ov ttl clip" data-start="20.2" data-duration="4.17"><div id="t7i">BACK TO <span class="y">1 MOON</span></div></div>
+      <div id="path-note" class="ov clip" data-start="14.95" data-duration="5.2" style="top:960px;font:600 30px Inter,sans-serif;color:rgba(255,255,255,.55)">path illustrative, not to scale</div>
+
+      <div id="flash" data-layout-ignore></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="24.37"
+           data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 5"></div>
+
+      <audio id="voice" class="clip" src="assets/voice.wav" data-start="0" data-duration="23.97" data-track-index="3" data-volume="1"></audio>
+      <audio id="sfx-wh1" class="clip" src="assets/sfx/whoosh.mp3" data-start="3.056" data-duration="0.57" data-track-index="10" data-volume="0.35"></audio>
+      <audio id="sfx-wh2" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="8.126" data-duration="0.7" data-fade-out="0.2" data-track-index="11" data-volume="0.3"></audio>
+      <audio id="sfx-wh3" class="clip" src="assets/sfx/whoosh.mp3" data-start="9.920" data-duration="0.57" data-track-index="12" data-volume="0.35"></audio>
+      <audio id="sfx-wh4" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="14.638" data-duration="0.7" data-fade-out="0.2" data-track-index="13" data-volume="0.3"></audio>
+      <audio id="sfx-wh5" class="clip" src="assets/sfx/whoosh.mp3" data-start="18.065" data-duration="0.57" data-track-index="14" data-volume="0.35"></audio>
+      <audio id="sfx-riser" class="clip" src="assets/sfx/riser.mp3" data-media-start="1.05" data-start="17.565" data-duration="2.600" data-fade-in="0.8" data-track-index="15" data-volume="0.08"></audio>
+      <audio id="sfx-impact" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="20.153" data-duration="2.1" data-track-index="16" data-volume="0.22"></audio>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // titles: blur-in arrivals, dead still once landed, quick blur-out exits
+      const T = [["#t1i",0.15,3.05],["#t2i",3.15,8.35],["#t2bi",4.4,8.35],["#t3i",8.4,9.95],["#t4i",12.0,14.88],["#t4bi",12.6,14.88],
+                 ["#t5i",14.95,18.1],["#t6i",18.12,20.16],["#t7i",20.2,24.37]];
+      T.forEach(([sel, s, e], i) => {
+        tl.fromTo(sel, { opacity: 0, filter: "blur(10px)", scale: i % 2 ? 1.12 : 0.9 },
+                       { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.32, ease: "expo.out" }, s);
+        if (e < 24.3) tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power3.in" }, e - 0.18);
+      });
+      tl.fromTo("#path-note", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, 15.2);
+      tl.fromTo("#flash", { opacity: 0.6 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 20.16);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script type="module">
+      import * as THREE from "./assets/lib/three.module.min.js";
+
+      const W = 1080, H = 1920, FOV = 40;
+      const C = [0, 3.09, 8.37, 9.95, 14.88, 18.1, 20.16, 24.37]; // scene cuts (from the voice)
+      const canvas = document.getElementById("gl");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, logarithmicDepthBuffer: true });
+      renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.autoClear = false;
+
+      // ---------- seeded helpers ----------
+      function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+      const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 4);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const loglerp = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t));
+
+      // ---------- textures ----------
+      const loader = new THREE.TextureLoader();
+      const tex = async (f, srgb = true) => { const t = await loader.loadAsync("assets/tex/" + f);
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+      async function build() {
+        const [day, night, clouds, spec, moonT, mw] = await Promise.all([
+          tex("earth_day.jpg"), tex("earth_night.jpg"), tex("earth_clouds.jpg", false), tex("earth_spec.jpg", false), tex("moon.jpg"), tex("milkyway.jpg")]);
+
+        const SUN = new THREE.Vector3(1.0, 0.25, 0.55).normalize();
+
+        // background: Milky Way + sun glow, rendered with a camera that only rotates
+        const bg = new THREE.Scene(), bgCam = new THREE.PerspectiveCamera(FOV, W / H, 0.1, 1000);
+        const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 64, 32),
+          new THREE.MeshBasicMaterial({ map: mw, side: THREE.BackSide, color: new THREE.Color(0.55, 0.55, 0.6) }));
+        sky.rotation.set(0.5, 2.2, 0.3); bg.add(sky);
+        const gc = document.createElement("canvas"); gc.width = gc.height = 256; const g = gc.getContext("2d");
+        const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+        grd.addColorStop(0, "rgba(255,250,235,1)"); grd.addColorStop(0.08, "rgba(255,235,200,0.9)"); grd.addColorStop(0.3, "rgba(255,190,120,0.18)"); grd.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+        const glowTex = new THREE.CanvasTexture(gc); glowTex.colorSpace = THREE.SRGBColorSpace;
+        const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        sunSprite.position.copy(SUN).multiplyScalar(400); sunSprite.scale.setScalar(140); bg.add(sunSprite);
+
+        // main scene
+        const scene = new THREE.Scene();
+        const cam = new THREE.PerspectiveCamera(FOV, W / H, 0.01, 100);
+        scene.add(new THREE.AmbientLight(0x223344, 0.12));
+        const sunLight = new THREE.DirectionalLight(0xfff4e6, 3.2); sunLight.position.copy(SUN); scene.add(sunLight);
+
+        // Earth: day/night shader with ocean glint and a rim of atmosphere on the lit side
+        const earthMat = new THREE.ShaderMaterial({
+          uniforms: { day: { value: day }, night: { value: night }, spec: { value: spec }, sunDir: { value: SUN } },
+          vertexShader: `
+            #include <common>
+            #include <logdepthbuf_pars_vertex>
+            varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+            void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz;
+              gl_Position = projectionMatrix * viewMatrix * w;
+              #include <logdepthbuf_vertex>
+            }`,
+          fragmentShader: `
+            #include <common>
+            #include <logdepthbuf_pars_fragment>
+            uniform sampler2D day, night, spec; uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+            void main(){
+              #include <logdepthbuf_fragment>
+              vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+              float d = dot(n, sunDir);
+              float lit = smoothstep(-0.12, 0.22, d);
+              vec3 dayC = texture2D(day, vUv).rgb * (0.05 + 1.55 * max(d, 0.0));
+              vec3 nightC = texture2D(night, vUv).rgb * vec3(1.6, 1.25, 0.8) * (1.0 - lit) * 1.4;
+              float s = texture2D(spec, vUv).r;
+              vec3 h = normalize(sunDir + v);
+              vec3 glint = vec3(1.0, 0.92, 0.8) * pow(max(dot(n, h), 0.0), 140.0) * s * 0.45 * lit;
+              float fr = pow(clamp(1.0 - dot(n, v), 0.0, 1.0), 3.0);
+              vec3 rim = vec3(0.3, 0.6, 1.0) * fr * (0.15 + 0.85 * lit) * 1.1;
+              gl_FragColor = vec4(dayC + nightC + glint + rim, 1.0);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+            }`,
+        });
+        const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), earthMat);
+        const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(1.008, 128, 64),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, alphaMap: clouds, transparent: true, depthWrite: false, roughness: 1, metalness: 0 }));
+        const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.06, 96, 48), new THREE.ShaderMaterial({
+          uniforms: { sunDir: { value: SUN } }, side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+          vertexShader: `
+            #include <common>
+            #include <logdepthbuf_pars_vertex>
+            varying vec3 vN; varying vec3 vW;
+            void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz;
+              gl_Position = projectionMatrix * viewMatrix * w;
+              #include <logdepthbuf_vertex>
+            }`,
+          fragmentShader: `
+            #include <common>
+            #include <logdepthbuf_pars_fragment>
+            uniform vec3 sunDir; varying vec3 vN; varying vec3 vW;
+            void main(){
+              #include <logdepthbuf_fragment>
+              vec3 v = normalize(cameraPosition - vW); vec3 n = normalize(vN);
+              float i = pow(clamp(1.0 - abs(dot(n, v)) , 0.0, 1.0), 2.2);
+              float l = 0.25 + 0.75 * smoothstep(-0.3, 0.5, dot(-n, sunDir) * -1.0);
+              float fade = smoothstep(0.0, 0.35, abs(dot(n, v)));
+              gl_FragColor = vec4(vec3(0.3, 0.6, 1.0) * i * l * fade * 1.6, 1.0);
+            }`,
+        }));
+        const earthG = new THREE.Group(); earthG.add(earth, cloudMesh, atmo); earth.rotation.z = cloudMesh.rotation.z = 0.41; scene.add(earthG);
+
+        // Moon (real albedo map, bump from the same map)
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64),
+          new THREE.MeshStandardMaterial({ map: moonT, bumpMap: moonT, bumpScale: 2.5, roughness: 1, metalness: 0 }));
+        scene.add(moon);
+
+        // Asteroid: displaced icosahedron, seeded fbm
+        const rnd = mulberry32(2026);
+        const P = []; for (let i = 0; i < 24; i++) P.push([new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize(), 0.08 + rnd() * 0.22, 1 + rnd() * 5]);
+        const ag = new THREE.IcosahedronGeometry(1, 64); const pos = ag.attributes.position; const v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).normalize(); let r = 1;
+          r *= 1 + 0.22 * v.x * v.x - 0.12 * v.z * v.z; // elongated potato
+          for (const [c, a, f] of P) r -= a * 0.35 * Math.pow(Math.max(0, v.dot(c) - (1 - 0.02 * f)) * (1 / (0.02 * f)), 2) * 0.6;
+          for (let k = 1; k <= 4; k++) r += Math.sin(v.x * 3.1 * k + k) * Math.sin(v.y * 2.7 * k + 2 * k) * Math.sin(v.z * 3.3 * k) * 0.06 / k;
+          pos.setXYZ(i, v.x * r, v.y * r * 0.85, v.z * r);
+        }
+        ag.computeVertexNormals();
+        const rock = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ map: moonT, bumpMap: moonT, bumpScale: 3, color: 0xb8a690, roughness: 0.97, metalness: 0 }));
+        scene.add(rock);
+        const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffe9c0 }));
+        scene.add(glint);
+
+        // illustrative capture path around Earth (Earth units)
+        const pts = []; for (let i = 0; i <= 600; i++) { const u = i / 600, a = u * Math.PI * 4.4;
+          const r = 2.3 + 0.6 * Math.sin(a * 1.6) + u * 0.35; pts.push(new THREE.Vector3(r * Math.cos(a), 0.6 * Math.sin(a * 0.7), r * Math.sin(a) * 0.85)); }
+        for (let i = 1; i <= 120; i++) { const u = i / 120; const last = pts[pts.length - 1]; pts.push(last.clone().add(new THREE.Vector3(0.07 + u * 0.06, 0.03, -0.04 - u * 0.03))); }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 1400, 0.018, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0xffd60a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+        scene.add(tube);
+        const tubeCount = tube.geometry.index.count;
+
+        // ---------- camera helper: frame a target so it sits at screen y ----------
+        function place(target, dir, dist, screenY = 800) {
+          const ppu = H / (2 * dist * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+          const dy = (screenY - H / 2) / ppu; // shift camera down so target appears higher
+          const p = target.clone().add(dir.clone().normalize().multiplyScalar(dist));
+          cam.position.copy(p).add(new THREE.Vector3(0, dy, 0));
+          cam.lookAt(target.clone().add(new THREE.Vector3(0, dy, 0)));
+          cam.near = Math.max(1e-4, dist * 0.002); cam.far = dist * 50 + 1e7; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+          return ppu;
+        }
+        const marker = document.getElementById("marker"), mlabel = document.getElementById("marker-label");
+        const carwrap = document.getElementById("carwrap"), bar = document.getElementById("bar"), barline = document.getElementById("barline"), barlabel = document.getElementById("barlabel");
+        const proj = (p) => { const q = p.clone().project(cam); return [(q.x * 0.5 + 0.5) * W, (-q.y * 0.5 + 0.5) * H, q.z]; };
+
+        function render(t) {
+          let sc = 0; for (let i = 0; i < C.length - 1; i++) if (t >= C[i]) sc = i;
+          const lt = t - C[sc], dur = C[sc + 1] - C[sc], k = lt / dur;
+          earthG.visible = moon.visible = rock.visible = glint.visible = tube.visible = false;
+          let mk = 0, ml = 0, car = 0, barOn = 0;
+          const spin = 0.9 + t * 0.035;
+          earth.rotation.y = spin; cloudMesh.rotation.y = spin * 1.04 + 0.2;
+
+          if (sc === 0 || sc === 6) {           // hero: Earth (+ Moon), Earth units
+            earthG.visible = moon.visible = true; earthG.position.set(0, 0, 0);
+            moon.scale.setScalar(0.273); moon.position.set(sc === 0 ? 1.15 : 1.5, sc === 0 ? -0.95 : -0.7, -2.4); moon.rotation.y = 3.2;
+            if (sc === 0) {
+              glint.visible = true; const a = 0.9 + lt * 0.35; glint.position.set(1.55 * Math.cos(a), 0.75, 1.55 * Math.sin(a) + 0.6); glint.scale.setScalar(0.09);
+              place(new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.35, 0.18, 1), lerp(8.2, 7.4, easeOut(k)), 700);
+              const [x, y] = proj(glint.position); mk = clamp((lt - 0.9) * 4); ml = mk;
+              marker.style.transform = `translate(${x}px, ${y}px) scale(${1 + 0.06 * Math.sin(lt * 9)})`; mlabel.style.transform = `translate(${x}px, ${y}px) translate(-50%, -110px)`;
+            } else {
+              earth.rotation.y = cloudMesh.rotation.y - 0.2;
+              place(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.55, 0.12, 1), lerp(8.6, 7.9, easeOut(k)), 720);
+            }
+          } else if (sc >= 1 && sc <= 3) {      // asteroid scenes, metres
+            rock.visible = true; rock.position.set(0, 0, 0); rock.scale.setScalar(1);
+            rock.rotation.set(0.4 + t * 0.21, t * 0.33, 0.15 + t * 0.12);
+            if (sc === 1) place(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.1, 0.12, 1), lerp(5.2, 4.2, easeOut(k)), 760);
+            if (sc === 2) {
+              const d = lerp(4.2, 16, easeOut(k / 0.45));
+              const ppu = place(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.1, 0.12, 1), d, 560);
+              car = clamp((lt - 0.25) * 5); barOn = car;
+              const [x, y] = proj(new THREE.Vector3(0, 0, 0));
+              carwrap.style.transform = `translate(${x - 225 * (4.5 * ppu / 450)}px, ${y + 1.05 * ppu}px) scale(${4.5 * ppu / 450})`; carwrap.style.transformOrigin = "0 0";
+              barline.style.left = (x - ppu) + "px"; barline.style.width = (2 * ppu) + "px"; barline.style.top = (y - 1.25 * ppu) + "px";
+              barlabel.style.left = (x - 40) + "px"; barlabel.style.top = (y - 1.25 * ppu - 60) + "px";
+            }
+            if (sc === 3) {                      // true-scale pull-back to the Moon
+              moon.visible = true; const R = 1737400; moon.scale.setScalar(R); moon.position.set(0, -R * 0.15, -R * 1.25); moon.rotation.y = 4.1;
+              const d = loglerp(11, 1.25e7, ease((lt - 0.2) / (dur - 0.7)));
+              place(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.1, 0.12, 1), d, 640);
+              const ppu = H / (2 * d * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+              const [x, y] = proj(new THREE.Vector3(0, 0, 0));
+              mk = ppu * 2 < 10 ? 1 : 0; ml = mk;
+              marker.style.transform = `translate(${x}px, ${y}px)`; mlabel.style.transform = `translate(${x}px, ${y}px) translate(-50%, -110px)`;
+              mlabel.textContent = "2026 QQ8";
+            }
+          } else if (sc === 4 || sc === 5) {     // capture path, Earth units
+            earthG.visible = tube.visible = glint.visible = true; earthG.position.set(0, 0, 0);
+            const total = sc === 4 ? ease(k) * 0.83 : 0.83 + ease(k) * 0.17;
+            tube.geometry.setDrawRange(0, Math.floor(total * tubeCount / 3) * 3);
+            const tip = curve.getPointAt(Math.min(0.999, total)); glint.position.copy(tip); glint.scale.setScalar(0.35);
+            place(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.15, 0.75, 1), sc === 4 ? lerp(17, 15.5, k) : lerp(15.5, 19, ease(k)), 680);
+          }
+          if (moon.visible && (sc === 0 || sc === 6)) {   // park the Moon at a screen spot, 2.5 units behind Earth
+            const [sx, sy] = sc === 0 ? [905, 930] : [150, 345];
+            const dir = new THREE.Vector3(sx / W * 2 - 1, -(sy / H * 2 - 1), 0.5).unproject(cam).sub(cam.position).normalize();
+            moon.position.copy(cam.position).add(dir.multiplyScalar(cam.position.length() + 2.5));
+          }
+          marker.style.opacity = mk; mlabel.style.opacity = ml; carwrap.style.opacity = car; bar.style.opacity = barOn;
+          if (sc !== 3) mlabel.textContent = "MOON #2?";
+
+          bgCam.quaternion.copy(cam.quaternion); bgCam.updateMatrixWorld();
+          renderer.clear(); renderer.render(bg, bgCam); renderer.clearDepth(); renderer.render(scene, cam);
+        }
+
+        window.addEventListener("hf-seek", (e) => render(e.detail.time));
+        render(0);
+        await renderer.compileAsync(scene, cam); await renderer.compileAsync(bg, bgCam);
+        render(0); const px = new Uint8Array(4); renderer.getContext().readPixels(0, 0, 1, 1, 0x1908, 0x1401, px);
+        window.__render3d = render;
+        window.__threeReady();
+      }
+      build();
+    </script>
+  </body>
+</html>

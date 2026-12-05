@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 2,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "composition_file_too_large",
+        "severity": "warning",
+        "message": "This HTML composition file has 373 lines. Smaller sub-compositions are easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/true-scale-shorts/hf_1_mini_moon/compositions/captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Split this sub-composition further into smaller .html files, then mount them from the parent with data-composition-src so each file stays small enough to inspect, revise, and validate independently."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 26 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "/home/user/true-scale-shorts/hf_1_mini_moon/compositions/captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 2
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "selector": "#captions",
+        "dataAttributes": {
+          "data-composition-file": "compositions/captions.html",
+          "data-composition-id": "captions",
+          "data-start": "0",
+          "data-track-index": "2",
+          "data-track-kind": "captions",
+          "data-width": "1080",
+          "data-height": "1920",
+          "data-hf-authored-duration": "24.37"
+        },
+        "sourceFile": "compositions/captions.html",
+        "bbox": {
+          "x": 114.91,
+          "y": 1077.05,
+          "width": 850.18,
+          "height": 95
+        },
+        "time": 1.354,
+        "rect": {
+          "left": 114.91,
+          "top": 1077.05,
+          "right": 965.09,
+          "bottom": 1172.05,
+          "width": 850.18,
+          "height": 95
+        },
+        "code": "outside_safe_zone",
+        "severity": "warning",
+        "text": "MOONS RIGHT NOW.",
+        "message": "<div> \"MOONS RIGHT NOW.\" is outside the safe area: TikTok (left and right edges), YouTube Shorts (right edge).",
+        "fixHint": "Move the text inside the safe area, or mark text meant to sit there with data-layout-allow-safe-zone.",
+        "firstSeen": 1.354,
+        "lastSeen": 23.016,
+        "occurrences": 8,
+        "heldMs": 0,
+        "times": [
+          1.354,
+          4.062,
+          6.769,
+          12.185,
+          14.893,
+          17.601,
+          20.308,
+          23.016
+        ]
+      }
+    ],
+    "duration": 24.37,
+    "samples": [
+      1.354,
+      4.062,
+      6.769,
+      9.477,
+      12.185,
+      14.893,
+      17.601,
+      20.308,
+      23.016
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 1,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 17,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.354,
+      6.769,
+      12.185,
+      17.601,
+      23.016
+    ],
+    "checked": 15,
+    "passed": 15
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 195
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  },
+  "saved": {
+    "id": "9f8c39a2-3ce6-4ecc-aaa3-cdc77a554b76",
+    "revision": "3dedd351-61eb-4431-a512-0973f8f379fa",
+    "report": "/home/user/true-scale-shorts/hf_1_mini_moon/.hyperframes/artifacts/checks/9f8c39a2-3ce6-4ecc-aaa3-cdc77a554b76.json",
+    "attribution": "recorded-revision"
+  },
+  "_meta": {
+    "version": "0.10.10",
+    "latestVersion": "0.10.10",
+    "updateAvailable": false,
+    "checkedAt": "2026-12-03T03:07:42.567Z"
+  }
+}

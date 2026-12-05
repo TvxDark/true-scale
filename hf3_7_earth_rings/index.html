@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["three"] = new Promise((r) => (window.__threeReady = r));
+      window.__CUTS = [0, 2.05, 6.42, 10.85, 14.3, 16.75, 19.93, 21.45, 24.33, 27.6, 31.92];
+    </script>
+    <style>
+      #wm { position: absolute; top: 166px; right: 40px; z-index: 6; display: flex; align-items: center; gap: 10px;
+            padding: 9px 20px 9px 14px; border-radius: 999px; background: rgba(0,0,0,0.38);
+            font-family: 'Inter', sans-serif; font-weight: 800; font-size: 32px; letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.92); text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+      #wm .wm-dot { width: 16px; height: 16px; border-radius: 50%; background: #FFD60A; box-shadow: 0 0 10px rgba(255,214,10,0.8); }
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .ov { position: absolute; left: 0; width: 100%; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; color: #fff; }
+      .ttl { top: 280px; font-size: 68px; letter-spacing: -1px; line-height: 1.05; text-shadow: 0 4px 24px rgba(0,0,0,.85); }
+      .ttl.big { font-size: 96px; top: 260px; }
+      .ttl.num { font-size: 84px; font-variant-numeric: tabular-nums; }
+      .sub { top: 372px; font-size: 42px; font-weight: 700; color: #9fd8ff; text-shadow: 0 3px 16px rgba(0,0,0,.9); }
+      .pill { display: inline-block; padding: 14px 36px; border-radius: 999px; background: #ffd60a; color: #0b0d1a; font-size: 64px; text-shadow: none; }
+      .pill.green { background: #3ee07a; } .pill.orange { background: #ff8c3c; } .pill.cyan { background: #4cc9f0; font-size: 52px; }
+      .stamp { display: inline-block; padding: 10px 34px; border: 6px solid #ffd60a; border-radius: 18px; color: #ffd60a; font-size: 76px; background: rgba(0,0,0,.35); }
+      .y { color: #ffd60a; } .g { color: #5dff9a; } .c { color: #4cc9f0; }
+      .lab3d { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 38px "Inter", sans-serif; color: #fff; text-shadow: 0 2px 12px #000; opacity: 0; }
+      #marker { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; border: 5px solid #ffd60a; border-radius: 50%;
+                box-shadow: 0 0 18px rgba(255,214,10,.8); opacity: 0; }
+      #marker-label { position: absolute; left: 0; top: 0; white-space: nowrap; font: 900 40px "Inter", sans-serif; color: #ffd60a; text-shadow: 0 2px 12px #000; opacity: 0; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+      #ladder { position: absolute; left: 150px; top: 300px; width: 780px; opacity: 0; }
+      #ladder .row { display: flex; justify-content: space-between; font: 900 50px "Inter", sans-serif; color: #fff; padding: 6px 26px; margin-bottom: 8px;
+                     border-radius: 16px; opacity: 0; text-shadow: 0 2px 12px #000; }
+      #ladder .row .tm { color: #ffd60a; }
+      #ladder .row.on { background: rgba(255,214,10,.18); box-shadow: inset 0 0 0 3px #ffd60a; }
+      #clock { position: absolute; left: 425px; top: 380px; opacity: 0; }
+      #eiffel { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0; }
+      #eiffel .lab, #ruler div#rlab { font: 900 34px "Inter", sans-serif; color: #fff; text-shadow: 0 2px 10px #000; white-space: nowrap; }
+      #ruler { position: absolute; left: 0; top: 0; opacity: 0; }
+      #rline { position: absolute; height: 6px; background: #ffd60a; border-radius: 3px; box-shadow: 0 0 10px #000; }
+      #rlab { position: absolute; }
+      #credit { position: absolute; bottom: 600px; width: 100%; text-align: center; font: 600 22px "Inter", sans-serif; color: rgba(255,255,255,.3); }
+
+      .ttl.big { line-height: 1; }
+      .note { top: 1640px; font: 600 28px "Inter", sans-serif; color: rgba(255,255,255,.55); text-shadow: 0 2px 8px #000; }
+      #ground { position: absolute; left: 0; top: 0; width: 1080px; opacity: 0; }
+      #ground .sk { position: absolute; left: 0; top: 0; }
+      #ground .gfill { position: absolute; left: 0; top: 259px; width: 1080px; height: 1700px; background: #020308; }
+
+      #stage { position: absolute; inset: 0; transform-origin: 50% 46%; }
+      #vig { position: absolute; inset: 0; pointer-events: none;
+             background: radial-gradient(ellipse 75% 62% at 50% 48%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="31.92" data-width="1080" data-height="1920">
+      <div id="stage">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+      <div id="ground" data-layout-ignore><svg id="sk-ny" class="sk" viewBox="0 0 1080 260" width="1080" height="260"><g fill="#020308"><rect x="0" y="99" width="50" height="161"/><rect x="51" y="151" width="89" height="109"/><rect x="145" y="181" width="76" height="79"/><rect x="221" y="169" width="55" height="91"/><rect x="277" y="120" width="38" height="140"/><rect x="314" y="152" width="89" height="108"/><rect x="402" y="148" width="69" height="112"/><rect x="472" y="76" width="42" height="184"/><rect x="518" y="181" width="74" height="79"/><rect x="595" y="123" width="85" height="137"/><rect x="680" y="148" width="45" height="112"/><rect x="725" y="77" width="48" height="183"/><rect x="775" y="109" width="74" height="151"/><rect x="848" y="184" width="46" height="76"/><rect x="899" y="96" width="61" height="164"/><rect x="959" y="154" width="83" height="106"/><rect x="1046" y="63" width="57" height="197"/></g><g fill="#ffcf7a" opacity="0.55"><rect x="18" y="111" width="5" height="7"/><rect x="30" y="111" width="5" height="7"/><rect x="30" y="127" width="5" height="7"/><rect x="18" y="159" width="5" height="7"/><rect x="18" y="175" width="5" height="7"/><rect x="18" y="239" width="5" height="7"/><rect x="93" y="163" width="5" height="7"/><rect x="129" y="163" width="5" height="7"/><rect x="57" y="179" width="5" height="7"/><rect x="57" y="195" width="5" height="7"/><rect x="81" y="195" width="5" height="7"/><rect x="93" y="211" width="5" height="7"/><rect x="105" y="211" width="5" height="7"/><rect x="93" y="227" width="5" height="7"/><rect x="117" y="227" width="5" height="7"/><rect x="105" y="243" width="5" height="7"/><rect x="163" y="193" width="5" height="7"/><rect x="187" y="193" width="5" height="7"/><rect x="163" y="209" width="5" height="7"/><rect x="175" y="209" width="5" height="7"/><rect x="187" y="209" width="5" height="7"/><rect x="163" y="225" width="5" height="7"/><rect x="199" y="225" width="5" height="7"/><rect x="211" y="225" width="5" height="7"/><rect x="151" y="241" width="5" height="7"/><rect x="163" y="241" width="5" height="7"/><rect x="187" y="241" width="5" height="7"/><rect x="199" y="241" width="5" height="7"/><rect x="227" y="197" width="5" height="7"/><rect x="239" y="197" width="5" height="7"/><rect x="227" y="213" width="5" height="7"/><rect x="227" y="229" width="5" height="7"/><rect x="239" y="229" width="5" height="7"/><rect x="251" y="229" width="5" height="7"/><rect x="307" y="164" width="5" height="7"/><rect x="283" y="180" width="5" height="7"/><rect x="320" y="164" width="5" height="7"/><rect x="344" y="164" width="5" height="7"/><rect x="380" y="164" width="5" height="7"/><rect x="392" y="164" width="5" height="7"/><rect x="368" y="180" width="5" height="7"/><rect x="380" y="180" width="5" height="7"/><rect x="320" y="196" width="5" height="7"/><rect x="344" y="196" width="5" height="7"/><rect x="332" y="212" width="5" height="7"/><rect x="332" y="228" width="5" height="7"/><rect x="344" y="228" width="5" height="7"/><rect x="320" y="244" width="5" height="7"/><rect x="368" y="244" width="5" height="7"/><rect x="408" y="176" width="5" height="7"/><rect x="420" y="176" width="5" height="7"/><rect x="444" y="192" width="5" height="7"/><rect x="408" y="208" width="5" height="7"/><rect x="408" y="224" width="5" height="7"/><rect x="432" y="224" width="5" height="7"/><rect x="444" y="224" width="5" height="7"/><rect x="456" y="240" width="5" height="7"/><rect x="490" y="120" width="5" height="7"/><rect x="478" y="136" width="5" height="7"/><rect x="490" y="136" width="5" height="7"/><rect x="490" y="248" width="5" height="7"/><rect x="548" y="193" width="5" height="7"/><rect x="524" y="209" width="5" height="7"/><rect x="536" y="209" width="5" height="7"/><rect x="536" y="225" width="5" height="7"/><rect x="548" y="241" width="5" height="7"/><rect x="601" y="199" width="5" height="7"/><rect x="613" y="231" width="5" height="7"/><rect x="637" y="231" width="5" height="7"/><rect x="649" y="231" width="5" height="7"/><rect x="661" y="231" width="5" height="7"/><rect x="661" y="247" width="5" height="7"/><rect x="686" y="160" width="5" height="7"/><rect x="710" y="160" width="5" height="7"/><rect x="686" y="176" width="5" height="7"/><rect x="755" y="89" width="5" height="7"/><rect x="755" y="121" width="5" height="7"/><rect x="731" y="137" width="5" height="7"/><rect x="731" y="169" width="5" height="7"/><rect x="743" y="169" width="5" height="7"/><rect x="731" y="185" width="5" height="7"/><rect x="755" y="185" width="5" height="7"/><rect x="731" y="249" width="5" height="7"/><rect x="755" y="249" width="5" height="7"/><rect x="829" y="121" width="5" height="7"/><rect x="841" y="169" width="5" height="7"/><rect x="841" y="185" width="5" height="7"/><rect x="781" y="201" width="5" height="7"/><rect x="829" y="201" width="5" height="7"/><rect x="805" y="217" width="5" height="7"/><rect x="781" y="233" width="5" height="7"/><rect x="805" y="233" width="5" height="7"/><rect x="829" y="233" width="5" height="7"/><rect x="866" y="228" width="5" height="7"/><rect x="878" y="228" width="5" height="7"/><rect x="905" y="124" width="5" height="7"/><rect x="905" y="140" width="5" height="7"/><rect x="929" y="140" width="5" height="7"/><rect x="905" y="156" width="5" height="7"/><rect x="917" y="156" width="5" height="7"/><rect x="929" y="156" width="5" height="7"/><rect x="941" y="172" width="5" height="7"/><rect x="941" y="188" width="5" height="7"/><rect x="929" y="204" width="5" height="7"/><rect x="905" y="236" width="5" height="7"/><rect x="929" y="236" width="5" height="7"/><rect x="989" y="182" width="5" height="7"/><rect x="1013" y="182" width="5" height="7"/><rect x="1025" y="182" width="5" height="7"/><rect x="965" y="198" width="5" height="7"/><rect x="1013" y="230" width="5" height="7"/><rect x="965" y="246" width="5" height="7"/><rect x="1076" y="75" width="5" height="7"/><rect x="1064" y="91" width="5" height="7"/><rect x="1076" y="91" width="5" height="7"/><rect x="1088" y="91" width="5" height="7"/><rect x="1052" y="123" width="5" height="7"/><rect x="1052" y="139" width="5" height="7"/><rect x="1064" y="155" width="5" height="7"/><rect x="1076" y="155" width="5" height="7"/><rect x="1076" y="171" width="5" height="7"/><rect x="1064" y="203" width="5" height="7"/><rect x="1076" y="219" width="5" height="7"/><rect x="1064" y="235" width="5" height="7"/><rect x="1076" y="235" width="5" height="7"/><rect x="1088" y="235" width="5" height="7"/></g></svg><svg id="sk-eq" class="sk" viewBox="0 0 1080 260" width="1080" height="260"><g fill="#020308"><path d="M0 260 L0 214 Q140 190 290 206 Q420 182 560 210 Q700 196 820 208 Q960 186 1080 204 L1080 260 Z"/><path d="M115 214 Q127.2 137.0 136 62 L141 62 Q133.2 137.0 125 214 Z"/><path d="M138 62 Q109 65 84 119 Q109 77 138 65 Z"/><path d="M138 62 Q121 77 107 142 Q121 89 138 65 Z"/><path d="M138 62 Q155 77 169 142 Q155 89 138 65 Z"/><path d="M138 62 Q167 65 192 119 Q167 77 138 65 Z"/><path d="M138 62 Q135 82 133 150 Q135 94 138 65 Z"/><path d="M138 62 Q106 60 80 109 Q106 72 138 65 Z"/><path d="M138 62 Q106 36 80 67 Q106 48 138 65 Z"/><path d="M205 214 Q204.4 157.0 194 102 L199 102 Q210.4 157.0 215 214 Z"/><path d="M196 102 Q167 105 142 159 Q167 117 196 105 Z"/><path d="M196 102 Q179 117 165 182 Q179 129 196 105 Z"/><path d="M196 102 Q213 117 227 182 Q213 129 196 105 Z"/><path d="M196 102 Q225 105 250 159 Q225 117 196 105 Z"/><path d="M196 102 Q193 122 191 190 Q193 134 196 105 Z"/><path d="M196 102 Q164 100 138 149 Q164 112 196 105 Z"/><path d="M196 102 Q164 76 138 107 Q164 88 196 105 Z"/><path d="M875 214 Q872.0 127.0 858 42 L863 42 Q878.0 127.0 885 214 Z"/><path d="M860 42 Q831 45 806 99 Q831 57 860 45 Z"/><path d="M860 42 Q843 57 829 122 Q843 69 860 45 Z"/><path d="M860 42 Q877 57 891 122 Q877 69 860 45 Z"/><path d="M860 42 Q889 45 914 99 Q889 57 860 45 Z"/><path d="M860 42 Q857 62 855 130 Q857 74 860 45 Z"/><path d="M860 42 Q828 40 802 89 Q828 52 860 45 Z"/><path d="M860 42 Q828 16 802 47 Q828 28 860 45 Z"/><path d="M960 214 Q969.8 152.0 975 92 L980 92 Q975.8 152.0 970 214 Z"/><path d="M977 92 Q948 95 923 149 Q948 107 977 95 Z"/><path d="M977 92 Q960 107 946 172 Q960 119 977 95 Z"/><path d="M977 92 Q994 107 1008 172 Q994 119 977 95 Z"/><path d="M977 92 Q1006 95 1031 149 Q1006 107 977 95 Z"/><path d="M977 92 Q974 112 972 180 Q974 124 977 95 Z"/><path d="M977 92 Q945 90 919 139 Q945 102 977 95 Z"/><path d="M977 92 Q945 66 919 97 Q945 78 977 95 Z"/></g></svg><div class="gfill"></div></div>
+      <div id="eqnote" class="lab3d" data-layout-ignore style="left:585px;top:640px">← THE RINGS</div>
+      <div id="marker" data-layout-ignore></div>
+      <div id="marker-label" data-layout-ignore></div>
+      </div>
+      <div id="vig" data-layout-ignore></div>
+
+      <div id="t1" class="ov ttl clip" data-start="0" data-duration="2.00" style="top:250px"><div id="t1i">WHAT IF EARTH HAD</div></div>
+      <div id="t1b" class="ov ttl big clip" data-start="0.3" data-duration="1.70" style="top:330px;font-size:120px"><div id="t1bi"><span class="y">RINGS?</span></div></div>
+      <div id="t2" class="ov ttl clip" data-start="2.15" data-duration="4.20" style=""><div id="t2i"><span class="pill">NEW YORK</span></div></div>
+      <div id="t2b" class="ov sub clip" data-start="2.8" data-duration="3.55" style="top:400px"><div id="t2bi">LOOKING SOUTH AT DUSK</div></div>
+      <div id="t3" class="ov ttl clip" data-start="6.52" data-duration="4.28" style=""><div id="t3i"><span class="pill">THE EQUATOR</span></div></div>
+      <div id="t3b" class="ov sub clip" data-start="7.1" data-duration="3.70" style="top:400px"><div id="t3bi">RINGS SEEN EDGE-ON</div></div>
+      <div id="t4" class="ov ttl clip" data-start="10.95" data-duration="3.30" style=""><div id="t4i"><span class="y">RING SHADOW</span></div></div>
+      <div id="t4b" class="ov sub clip" data-start="11.5" data-duration="2.75" style="top:372px"><div id="t4bi">NORTHERN WINTER</div></div>
+      <div id="t5" class="ov ttl clip" data-start="14.38" data-duration="2.32" style=""><div id="t5i"><span class="y">LESS SUN</span> EVERY DAY</div></div>
+      <div id="t6" class="ov ttl clip" data-start="16.85" data-duration="3.03" style=""><div id="t6i">STILL <span class="y">GLOWING</span> AT NIGHT</div></div>
+      <div id="t7" class="ov ttl clip" data-start="19.98" data-duration="1.42" style=""><div id="t7i"><span class="pill orange">THE CRAZY PART</span></div></div>
+      <div id="t8" class="ov ttl clip" data-start="21.52" data-duration="2.76" style="top:250px"><div id="t8i">EARTH MAY HAVE HAD</div></div>
+      <div id="t8b" class="ov ttl big clip" data-start="21.8" data-duration="2.48" style="top:330px;font-size:110px"><div id="t8bi"><span class="y">A RING</span></div></div>
+      <div id="t9" class="ov ttl num clip" data-start="24.4" data-duration="3.15" style="top:260px;font-size:96px"><div id="t9i"><span class="y"><span id="cnt">0</span></span></div></div>
+      <div id="t9b" class="ov sub clip" data-start="24.6" data-duration="2.95" style="top:375px;font-size:52px;color:#fff"><div id="t9bi">YEARS AGO</div></div>
+      <div id="t10" class="ov ttl clip" data-start="27.7" data-duration="4.22" style=""><div id="t10i">LOOK UP <span class="y">TONIGHT</span></div></div>
+      <div id="n1" class="ov note clip" data-start="21.52" data-duration="6.03" style=""><div id="n1i">artist's impression · Tomkins et al., 2024</div></div>
+
+      <div id="wm" data-layout-ignore><span class="wm-dot"></span>@TrueScale-HQ</div>
+      <div id="flash" data-layout-ignore></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="31.92"
+           data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 5"></div>
+
+      <audio id="voice" class="clip" src="assets/voice.wav" data-start="0" data-duration="31.52" data-track-index="3" data-volume="1"></audio>
+      <audio id="sfx-wh1" class="clip" src="assets/sfx/whoosh.mp3" data-start="2.018" data-duration="0.57" data-track-index="10" data-volume="0.33"></audio>
+      <audio id="sfx-wh2" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="6.173" data-duration="0.7" data-fade-out="0.2" data-track-index="11" data-volume="0.28"></audio>
+      <audio id="sfx-wh3" class="clip" src="assets/sfx/whoosh.mp3" data-start="10.818" data-duration="0.57" data-track-index="12" data-volume="0.33"></audio>
+      <audio id="sfx-wh4" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="14.053" data-duration="0.7" data-fade-out="0.2" data-track-index="13" data-volume="0.28"></audio>
+      <audio id="sfx-wh5" class="clip" src="assets/sfx/whoosh.mp3" data-start="16.718" data-duration="0.57" data-track-index="14" data-volume="0.33"></audio>
+      <audio id="sfx-wh7" class="clip" src="assets/sfx/whoosh.mp3" data-start="21.418" data-duration="0.57" data-track-index="15" data-volume="0.33"></audio>
+      <audio id="sfx-wh8" class="clip" src="assets/sfx/whoosh-cinematic.mp3" data-media-start="0.2" data-start="24.083" data-duration="0.7" data-fade-out="0.2" data-track-index="16" data-volume="0.28"></audio>
+      <audio id="sfx-wh9" class="clip" src="assets/sfx/whoosh.mp3" data-start="27.568" data-duration="0.57" data-track-index="17" data-volume="0.33"></audio>
+      <audio id="sfx-riser" class="clip" src="assets/sfx/riser.mp3" data-media-start="1.05" data-start="17.330" data-duration="2.6" data-fade-in="0.8" data-track-index="18" data-volume="0.08"></audio>
+      <audio id="sfx-impact" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="19.918" data-duration="2.1" data-track-index="19" data-volume="0.22"></audio>
+      <audio id="sfx-spark" class="clip" src="assets/sfx/sparkle.mp3" data-start="24.4" data-duration="1.2" data-track-index="20" data-volume="0.18"></audio>
+      <audio id="music" class="clip" src="assets/music.wav" data-start="0" data-duration="31.92" data-track-index="40" data-volume="1"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const T = [["#t1i", 0.12, 2.0], ["#t1bi", 0.3, 2.0], ["#t2i", 2.15, 6.35], ["#t2bi", 2.8, 6.35], ["#t3i", 6.52, 10.8], ["#t3bi", 7.1, 10.8], ["#t4i", 10.95, 14.25], ["#t4bi", 11.5, 14.25], ["#t5i", 14.38, 16.7], ["#t6i", 16.85, 19.88], ["#t7i", 19.98, 21.4], ["#t8i", 21.52, 24.28], ["#t8bi", 21.8, 24.28], ["#t9i", 24.4, 27.55], ["#t9bi", 24.6, 27.55], ["#t10i", 27.7, 31.92], ["#n1i", 21.52, 27.55]];
+      T.forEach(([sel, s, e], i) => {
+        if (s < 0.3) tl.fromTo(sel, { scale: 1.08 }, { scale: 1, duration: 0.7, ease: "power2.out" }, 0); else
+        tl.fromTo(sel, { opacity: 0, filter: "blur(10px)", scale: i % 2 ? 1.12 : 0.9 },
+                       { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.32, ease: "expo.out" }, s);
+        if (e < 31.87) tl.to(sel, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power3.in" }, e - 0.18);
+      });
+      tl.fromTo("#flash", { opacity: 0.6 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, 19.93);
+      tl.fromTo("#stage", { scale: 1.12 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 0);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 2.050);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 6.420);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 10.850);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 14.300);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 16.750);
+      tl.fromTo("#stage", { scale: 1.09 }, { scale: 1, duration: 0.7, ease: "power3.out", immediateRender: false }, 19.930);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 21.450);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 24.330);
+      tl.fromTo("#stage", { scale: 1.045 }, { scale: 1, duration: 0.42, ease: "power3.out", immediateRender: false }, 27.600);
+      tl.to("#stage", { x: 6.4, y: -14.1, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 19.930);
+      tl.to("#stage", { x: -8.2, y: -6.6, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 19.975);
+      tl.to("#stage", { x: 4.3, y: 7.0, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.020);
+      tl.to("#stage", { x: 4.9, y: 6.2, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.065);
+      tl.to("#stage", { x: 4.4, y: -7.6, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.110);
+      tl.to("#stage", { x: 2.0, y: -5.7, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.155);
+      tl.to("#stage", { x: -0.5, y: 1.3, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.200);
+      tl.to("#stage", { x: -3.1, y: 2.4, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.245);
+      tl.to("#stage", { x: 1.5, y: 1.6, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.290);
+      tl.to("#stage", { x: -1.2, y: -2.3, scale: 1.07, duration: 0.045, ease: "none", immediateRender: false }, 20.335);
+      tl.to("#stage", { x: 0, y: 0, scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 20.380);
+      window.__timelines["main"] = tl;
+    </script>
+    <script type="module" src="assets/scene.js"></script>
+  </body>
+</html>

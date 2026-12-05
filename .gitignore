@@ -1,0 +1,29 @@
+# Rendered videos and render scratch (GitHub rejects files over 100 MB)
+*.mp4
+*.mov
+final_long/part*.mp4
+final_long/parts.txt
+out/
+preview/
+
+# Logs and caches
+*.log
+log_*.txt
+__pycache__/
+*.pyc
+.hyperframes/
+node_modules/
+.DS_Store
+
+# Generated per-project media (rebuilt by the build scripts)
+hf*/assets/**/*.wav
+hf*/assets/**/*.mp3
+hf*/assets/_mus/
+
+# Third-party SFX pack: not redistributed here (see README)
+
+# Private notes (kept off GitHub)
+research/
+AFTERHOUR_ANALYSIS.md
+UPLOAD.md
+final_long/*_upload_text.md

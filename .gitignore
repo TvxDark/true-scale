@@ -40,3 +40,4 @@ final_long/*.out
 final_long/shorts/_*/
 final_long/shorts/_*.png
 final_long/shorts/*_upload_text.md
+_fake/

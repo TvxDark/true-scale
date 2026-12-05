@@ -1,0 +1,131 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="gl"></canvas>
+<script type="module">
+import * as THREE from "./assets/lib/three.module.min.js";
+const P = Object.fromEntries(new URLSearchParams(location.search));
+const num = (k, d) => (P[k] !== undefined ? parseFloat(P[k]) : d);
+const W = 2560, H = 1440, S = W / 1280;          // layout is written in 1280x720 px
+const canvas = document.getElementById("gl");
+const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+R.setPixelRatio(1); R.setSize(W, H, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
+R.outputColorSpace = THREE.SRGBColorSpace; R.localClippingEnabled = true;
+const L = new THREE.TextureLoader();
+const tex = async (f, srgb = true) => { const t = await L.loadAsync("assets/tex/" + f); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
+const T = {}; for (const f of ["milkyway", "jupiter", "saturn", "uranus", "neptune"]) T[f] = await tex(f + ".jpg");
+const ringTex = await tex("saturn_ring.png");
+
+const scene = new THREE.Scene();
+const FOV = 28, cam = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 500);
+const SUN = new THREE.Vector3(-0.62, 0.42, 0.66).normalize();
+scene.add(new THREE.AmbientLight(0x31405a, 0.25));
+const sunL = new THREE.DirectionalLight(0xfff2e0, 3.4); sunL.position.copy(SUN); scene.add(sunL);
+const fill = new THREE.DirectionalLight(0x6f8cff, 0.35); fill.position.set(0.8, -0.2, 0.5); scene.add(fill);
+
+// sky
+const bgScene = new THREE.Scene();
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 64, 32), new THREE.MeshBasicMaterial({ map: T.milkyway, side: THREE.BackSide, color: new THREE.Color(0.5, 0.5, 0.58) }));
+sky.rotation.set(0.9, 3.4, 0.2); bgScene.add(sky);
+const env = new THREE.PMREMGenerator(R).fromScene(bgScene, 0, 0.1, 1000).texture;
+
+// camera: Saturn (at origin) lands at (sx, sy) on the 1280x720 frame
+const D = num("D", 7.8);
+const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2)), ppu = (d) => 720 / (2 * d * tanH);
+const SX = num("sx", 845), SY = num("sy", 392);
+const off = new THREE.Vector3(-(SX - 640) / ppu(D), (SY - 360) / ppu(D), 0);
+cam.position.set(off.x, off.y, D); cam.lookAt(off.x, off.y, 0); cam.updateMatrixWorld(true);
+const unproj = (sx, sy, dist) => { const d = new THREE.Vector3(sx / 640 - 1, -(sy / 360 - 1), 0.5).unproject(cam).sub(cam.position).normalize();
+  return cam.position.clone().add(d.multiplyScalar(dist)); };
+const proj = (p) => { const q = p.clone().project(cam); return [(q.x * 0.5 + 0.5) * 1280, (-q.y * 0.5 + 0.5) * 720]; };
+
+function planet(t, obl, rimCol) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 96), new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0 }));
+  m.scale.set(1, obl, 1); g.add(m);
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(1.035, 96, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide,
+    blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color(...rimCol) }, sunDir: { value: SUN } },
+    vertexShader: `varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform vec3 col, sunDir; varying vec3 vN, vW; void main(){ vec3 v = normalize(cameraPosition - vW); vec3 n = normalize(vN);
+      float i = pow(clamp(1.0 - abs(dot(n, v)), 0., 1.), 2.2) * smoothstep(0.0, 0.35, abs(dot(n, v)));
+      gl_FragColor = vec4(col * i * (0.08 + 0.92 * smoothstep(-0.2, 0.6, dot(n, sunDir))) * 1.6, 1.); }` }));
+  rim.scale.set(1, obl, 1); g.add(rim); scene.add(g); return { g, m, rim };
+}
+
+// ---- Saturn (hero)
+const SAT = planet(T.saturn, 0.902, [1.0, 0.85, 0.55]);
+SAT.g.rotation.set(num("rx", 0.42), num("ry", 0.0), num("rz", 0.30));
+SAT.m.rotation.y = 2.2;
+const ringU = { map: { value: ringTex }, sunDir: { value: SUN }, pc: { value: new THREE.Vector3() }, pr: { value: 0.95 }, rn: { value: new THREE.Vector3(0, 1, 0) } };
+const ringMat = new THREE.ShaderMaterial({ uniforms: ringU, transparent: true, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [],
+  vertexShader: `#include <clipping_planes_pars_vertex>
+    varying vec3 vW; varying vec2 vL; void main(){ vL = position.xy; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz;
+    vec4 mvPosition = viewMatrix*w; gl_Position = projectionMatrix*mvPosition;
+    #include <clipping_planes_vertex>
+    }`,
+  fragmentShader: `#include <clipping_planes_pars_fragment>
+    uniform sampler2D map; uniform vec3 sunDir, pc, rn; uniform float pr; varying vec3 vW; varying vec2 vL;
+    void main(){
+      #include <clipping_planes_fragment>
+      float r = length(vL); float u = (r - 1.11) / (2.33 - 1.11); if (u < 0.0 || u > 1.0) discard;
+      vec4 c = texture2D(map, vec2(u, 0.5));
+      vec3 oc = vW - pc; float b = dot(oc, sunDir); float cc = dot(oc, oc) - pr*pr; float sh = (b < 0.0 && b*b - cc > 0.0) ? 0.06 : 1.0;
+      float lit = 0.3 + 1.1 * pow(abs(dot(normalize(rn), sunDir)), 0.5);
+      gl_FragColor = vec4(c.rgb * lit * sh * 1.35, c.a * (0.65 + 0.35 * sh));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.11, 2.33, 512, 1), ringMat); ring.rotation.x = -Math.PI / 2; SAT.g.add(ring);
+SAT.g.updateMatrixWorld(true);
+ringU.rn.value.set(0, 1, 0).applyQuaternion(SAT.g.quaternion).normalize();
+// planet shadow band from the rings onto Saturn's disc (thin dark stripe), done via a second ring-shaped shadow is skipped (kept simple)
+
+// ---- background giants
+function placeAt(o, sx, sy, dist, radPx) { o.g.position.copy(unproj(sx, sy, dist)); o.g.scale.setScalar(radPx / ppu(dist)); }
+const JUP = planet(T.jupiter, 0.935, [0.9, 0.72, 0.5]); placeAt(JUP, num("jx", 1150), num("jy", 70), 60, num("jr", 250)); JUP.g.rotation.set(0.15, 0, 0.05); JUP.m.rotation.y = 3.6;
+const NEP = planet(T.neptune, 0.983, [0.35, 0.55, 1.0]); placeAt(NEP, num("nx", 600), num("ny", 92), 40, num("nr", 30)); NEP.m.rotation.y = 1.2;
+const URA = planet(T.uranus, 0.977, [0.5, 0.85, 0.95]); placeAt(URA, num("ux", 1210), num("uy", 600), 40, num("ur", 36)); URA.g.rotation.z = 1.55;
+
+// ---- astronaut ("YOU")
+const suit = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.55, metalness: 0.0, envMap: env, envMapIntensity: 0.6 });
+const dark = new THREE.MeshStandardMaterial({ color: 0x3a3f48, roughness: 0.6, envMap: env, envMapIntensity: 0.4 });
+const orange = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.5, emissive: 0x401000 });
+const visor = new THREE.MeshPhysicalMaterial({ color: 0xffc04a, metalness: 1.0, roughness: 0.12, envMap: env, envMapIntensity: 2.2, clearcoat: 1 });
+const A = new THREE.Group();
+const add = (geo, mat, p, r = [0, 0, 0], par = A) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); par.add(m); return m; };
+add(new THREE.CapsuleGeometry(0.2, 0.34, 8, 24), suit, [0, 0, 0]);                                    // torso
+add(new THREE.BoxGeometry(0.34, 0.44, 0.17), suit, [0, 0.04, -0.2]);                                  // backpack
+add(new THREE.BoxGeometry(0.16, 0.1, 0.05), dark, [0, 0.08, 0.2]);                                    // chest panel
+add(new THREE.TorusGeometry(0.19, 0.03, 12, 32), dark, [0, 0.3, 0], [Math.PI / 2, 0, 0]);            // neck ring
+add(new THREE.SphereGeometry(0.2, 48, 32), suit, [0, 0.47, 0]);                                       // helmet
+add(new THREE.SphereGeometry(0.205, 48, 32, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.26, Math.PI * 0.4), visor, [0, 0.47, 0.0]); // visor
+function limb(len, r, mat, at, rot) { const g = new THREE.Group(); g.position.set(...at); g.rotation.set(...rot); A.add(g);
+  add(new THREE.CapsuleGeometry(r, len, 6, 16), mat, [0, -len / 2 - r * 0.4, 0], [0, 0, 0], g); return g; }
+const armL = limb(0.3, 0.07, suit, [-0.24, 0.2, 0], [0, 0, -2.3]), armR = limb(0.3, 0.07, suit, [0.24, 0.2, 0], [0.2, 0, 2.5]);
+[armL, armR].forEach((g) => add(new THREE.SphereGeometry(0.075, 16, 12), orange, [0, -0.42, 0], [0, 0, 0], g));   // gloves
+const legL = limb(0.38, 0.085, suit, [-0.1, -0.3, 0], [0.3, 0, -0.35]), legR = limb(0.38, 0.085, suit, [0.1, -0.3, 0], [-0.5, 0, 0.25]);
+[legL, legR].forEach((g) => add(new THREE.BoxGeometry(0.15, 0.12, 0.2), dark, [0, -0.5, 0.04], [0, 0, 0], g));    // boots
+[armL, armR, legL, legR].forEach((g) => add(new THREE.TorusGeometry(g === legL || g === legR ? 0.088 : 0.072, 0.018, 8, 24), orange, [0, -0.2, 0], [Math.PI / 2, 0, 0], g));
+const AX = num("ax", 610), AY = num("ay", 238), AD = num("ad", 4.2);
+A.position.copy(unproj(AX, AY, AD)); A.scale.setScalar(num("as", 0.62));
+A.rotation.set(num("arx", 0.35), num("ary", 0.5), num("arz", -2.15));
+scene.add(A);
+A.updateMatrixWorld(true);
+const headPos = proj(new THREE.Vector3(0, 0.47, 0).applyMatrix4(A.matrixWorld));
+const feetPos = proj(new THREE.Vector3(0, -0.75, 0).applyMatrix4(A.matrixWorld));
+
+// render helpers
+const bgCam = cam.clone();
+function draw() { R.autoClear = false; R.setClearColor(0x000000, 1); R.clear(); R.render(bgScene, bgCam); R.clearDepth(); R.render(scene, cam); }
+function drawFront() {
+  // only the near half of the ring + the astronaut, on a transparent background; planets only write depth
+  R.autoClear = false; R.setClearColor(0x000000, 0); R.clear();
+  const n = cam.position.clone().sub(new THREE.Vector3()).normalize();
+  ringMat.clippingPlanes = [new THREE.Plane(n, 0)]; ringMat.needsUpdate = true;
+  const hide = [JUP.g, NEP.g, URA.g, SAT.rim]; hide.forEach((o) => (o.visible = false));
+  SAT.m.material.colorWrite = false;
+  R.render(scene, cam);
+  SAT.m.material.colorWrite = true; hide.forEach((o) => (o.visible = true)); ringMat.clippingPlanes = []; ringMat.needsUpdate = true;
+}
+window.shoot = (which) => { which === "front" ? drawFront() : draw(); return canvas.toDataURL("image/png"); };
+window.info = { head: headPos, feet: feetPos, sat: proj(new THREE.Vector3()) };
+window.ready = true;
+</script></body></html>

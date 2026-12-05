@@ -40,6 +40,8 @@ final_long/*.out
 final_long/shorts/_*/
 final_long/shorts/_*.png
 final_long/shorts/*_upload_text.md
+final_long/shorts2/_*/
+final_long/shorts2/*_upload_text.md
 _fake/
 
 # backup of the first voice pass (used to re-voice only edited lines)

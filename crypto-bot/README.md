@@ -73,7 +73,10 @@ python run.py backtest
 python run.py backtest --days 730
 ```
 It prints the profit, drawdown, win rate and a **ready-for-real-money checklist**.
-Trades are saved to `logs/backtest_trades.csv`.
+Trades are saved to `logs/backtest_trades.csv`, and a full report with charts
+(monthly returns, drawdowns, Sharpe ratio, bot vs. buy & hold) is saved to
+`logs/backtest_report.html`. Open it in your browser. The report uses
+[quantstats](https://github.com/ranaroussi/quantstats).
 If Binance blocks your country, use other data: `python run.py backtest --exchange kucoin`
 
 ## Step 2: Paper trading (no account)
@@ -130,6 +133,21 @@ Then:
 Raise `capital_limit` slowly, and only if real results stay close to demo.
 
 ---
+
+## About the "20 GitHub repos for AI trading" lists
+
+Lists like that go around on X. What each one means for this bot:
+
+| Repo | Verdict |
+|---|---|
+| ranaroussi/quantstats | **Used**: makes the backtest HTML report |
+| kernc/backtesting.py, ta-lib-python | Not needed: this bot has its own backtester and indicators, and the backtester runs the exact code that trades live |
+| hyperliquid-dex/hyperliquid-python-sdk | Not needed: ccxt already supports Hyperliquid (`id: hyperliquid`). Its perpetual futures use leverage, so they're much riskier |
+| TauricResearch/TradingAgents, virattt/ai-hedge-fund, HKUDS/Vibe-Trading | LLM "research team" agents, mostly for stocks. They could be added as an optional AI veto before each buy, but each check costs API money and has no proven edge |
+| google-research/timesfm, FinRL | Forecasting and reinforcement-learning research. Easy to overfit; experiment with them in backtest only |
+| edgartools, ib_async, alphalens, dexter, FinRobot, QuantConnect MCP | Stock-market tools (SEC filings, Interactive Brokers, factor research); not for this crypto bot |
+
+None of them can make a bot profitable by itself. The rules in "Step 4" still apply.
 
 ## Files
 

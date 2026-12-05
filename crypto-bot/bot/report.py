@@ -66,3 +66,29 @@ def go_live_check(stats: dict) -> list[tuple[bool, str]]:
     if "max_drawdown" in stats:
         checks.append((stats["max_drawdown"] > -0.20, "max drawdown smaller than 20%"))
     return checks
+
+
+def write_tearsheet(equity: pd.Series, closes: dict[str, pd.Series], path, title: str) -> bool:
+    """Full HTML performance report with quantstats (optional: pip install quantstats).
+
+    Compares the bot with holding an equal mix of the same coins. Returns False if
+    quantstats is not installed.
+    """
+    try:
+        import quantstats as qs
+    except ImportError:
+        return False
+    import logging
+    import warnings
+
+    logging.getLogger("matplotlib").setLevel(logging.ERROR)   # hide missing-font noise
+    daily = equity.resample("D").last().dropna()
+    returns = daily.pct_change().dropna()
+    hold = pd.concat({s: c.resample("D").last() for s, c in closes.items()}, axis=1)
+    hold = hold.loc[returns.index.min():returns.index.max()].pct_change().mean(axis=1).dropna()
+    returns.name, hold.name = "Bot", "Buy & hold (equal mix)"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        qs.reports.html(returns, benchmark=hold, output=str(path), title=title,
+                        periods_per_year=365, download_filename=str(path))
+    return True

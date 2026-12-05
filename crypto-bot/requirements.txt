@@ -2,3 +2,5 @@ ccxt>=4.4
 pandas>=2.0
 numpy>=1.26
 PyYAML>=6.0
+# optional: full HTML backtest report with charts (logs/backtest_report.html)
+quantstats>=0.0.62

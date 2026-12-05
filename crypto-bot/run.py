@@ -17,6 +17,8 @@ import csv
 import logging
 import sys
 
+import pandas as pd
+
 from bot.config import ROOT, load_config, load_env
 
 
@@ -60,6 +62,13 @@ def cmd_backtest(cfg, args) -> None:
             w.writerow([t.time, t.symbol, t.side, t.qty, t.price, t.fee, t.pnl, t.reason, t.equity])
     res["equity"].to_csv(ROOT / "logs" / "backtest_equity.csv", header=["equity"])
     print(f"\n  Trades: {out}\n  Equity curve: {ROOT / 'logs' / 'backtest_equity.csv'}")
+    from bot.report import write_tearsheet
+    closes = {s: df.set_index(pd.to_datetime(df["ts"], unit="ms"))["close"] for s, df in data.items()}
+    html = ROOT / "logs" / "backtest_report.html"
+    if write_tearsheet(res["equity"], closes, html, f"Crypto bot backtest ({cfg['timeframe']}, {days} days)"):
+        print(f"  Full report (open in a browser): {html}")
+    else:
+        print("  Tip: pip install quantstats  for a full HTML report with charts")
 
 
 def cmd_check(cfg, args) -> None:

@@ -64,7 +64,8 @@ const oPlan = makeTrail(w, ell(5.2, 0.62), 0.03, 0x9fd8ff, 0.5, 800); const oRea
 // ---------------------------------------------------------------- helpers
 const labs = [1, 2, 3, 4].map((i) => $("lab" + i)); const mk = $("mk");
 function label(el, pos, op, dy, text, dx = 0) { const [x, y, z] = w.proj(pos); el.style.opacity = z < 1 ? op : 0; if (text != null) el.textContent = text;
-  el.style.transform = `translate(${x - el.offsetWidth / 2 + dx}px, ${y - dy - 25}px)`; }
+  const lx = Math.min(Math.max(x - el.offsetWidth / 2 + dx, 36), 1080 - 36 - el.offsetWidth);
+  el.style.transform = `translate(${lx}px, ${y - dy - 25}px)`; }
 function setSunDir(v) { w.SUN.copy(v).normalize(); w.sunLight.position.copy(w.SUN); w.sunSprite.position.copy(w.SUN).multiplyScalar(400); }
 function look(pos, target, fov = 40, roll = 0) {
   w.cam.position.copy(pos); w.cam.up.set(Math.sin(roll), Math.cos(roll), 0); w.cam.lookAt(target); w.cam.fov = fov;
@@ -125,9 +126,9 @@ function render(t) {
     const th = lt * 0.7; const pr = oReal.curve.getPoint((th / (Math.PI * 2)) % 1); probeDot.visible = true; orbs.visible = true;
     rings.forEach((r) => (r.visible = false)); spiral.visible = false; Object.values(dots).forEach((d) => (d.visible = false)); pops.forEach((p) => (p.visible = false));
     probeDot.position.copy(pr); probeDot.scale.setScalar(1.2);
-    { const tg = V3(-4.2, 0, 0); w.cam.position.set(-4.2, lerp(29, 27, ease(k)), 0.01); w.cam.up.set(1, 0, 0); w.cam.lookAt(tg); w.cam.fov = 40; w.cam.near = 0.1; w.cam.far = 1e5; w.cam.updateProjectionMatrix(); w.cam.updateMatrixWorld(true); }
-    label(labs[0], oPlan.curve.getPoint(0.5), clamp((lt - 0.3) * 3), 45, "PLANNED · 58 h"); labs[0].style.color = "#9fd8ff";
-    label(labs[1], oReal.curve.getPoint(0.5), clamp((lt - 1.2) * 3), -55, "ACTUAL · 75 h");
+    { const tg = V3(-2.9, 0, 0); w.cam.position.set(-2.9, lerp(35, 33, ease(k)), 0.01); w.cam.up.set(1, 0, 0); w.cam.lookAt(tg); w.cam.fov = 40; w.cam.near = 0.1; w.cam.far = 1e5; w.cam.updateProjectionMatrix(); w.cam.updateMatrixWorld(true); }
+    label(labs[0], oPlan.curve.getPoint(0.5), clamp((lt - 0.3) * 3), 330, "PLANNED · 58 h"); labs[0].style.color = "#9fd8ff";
+    label(labs[1], oReal.curve.getPoint(0.5), clamp((lt - 1.2) * 3), 40, "ACTUAL · 75 h", 250);
   } else if (sh === "hot") {                                // day 430 C, night -180 C
     merc.visible = true; merc.rotation.y = 0.8; setSunDir(V3(1, 0.05, -0.05)); w.ambient.intensity = 0.02;
     look(V3(0, 0.3, lerp(5.8, 5.4, ease(k))), V3(0, -0.15, 0), 42);
@@ -137,7 +138,7 @@ function render(t) {
     craft.visible = true; shade.visible = false; merc.visible = true; merc.position.set(-15000, -9000, 15000); merc.scale.setScalar(6000); setSunDir(V3(0.6, 0.5, 0.6)); w.ambient.intensity = 0.12;
     const g = ease(clamp((lt - 0.8) / (dur - 1.0)));
     mio.position.set(0, g * 2.0, 2.75 + g * 9); mio.rotation.set(Math.PI / 2, g * 6, 0);
-    craft.rotation.set(0.1, 0.3, 0); look(V3(22, 7, 14 + g * 5), V3(-1, 0.5, 4 + g * 5), 44);
+    craft.rotation.set(0.1, 0.3, 0); look(V3(25, 8, 13 + g * 5), V3(0, 1, 1.3 + g * 4.5), 48);
     const mw = mio.getWorldPosition(new THREE.Vector3()), pw = mpo.getWorldPosition(new THREE.Vector3());
     label(labs[0], pw, clamp((lt - 1.2) * 3), 120, "MPO · EUROPE (ESA)"); label(labs[1], mw, clamp((lt - 1.6) * 3), 90, "MIO · JAPAN (JAXA)"); labs[1].style.color = "#ff7a8a";
   }

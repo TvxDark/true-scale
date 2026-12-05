@@ -105,3 +105,37 @@ dict(id="o3c", shot="family2", say="So in a way, the black holes out there are f
 dict(id="o4", shot="end_q", say="So, which one would you fall into? The small one, or the giant? Tell me in the comments.", ttl="SMALL OR", big="GIANT?"),
 dict(id="o5", shot="end_sub", say="And if you want to see what else is out there, subscribe. There's a lot more to fall into.", ttl="SUBSCRIBE", sub="THERE'S MORE TO FALL INTO"),
 ]
+
+# ---------------------------------------------------------------- build config (build_long.py)
+PROJ_NAME = "hf_long4"; SCENE = "long4_blackhole"
+CHAPTERS = [("h1", None), ("w1", "THE BIRTH"), ("r1", "THE REAL ONES"), ("f1", "THE SMALL ONE"), ("g1", "THE GIANT"), ("o1", None)]
+PAY = {"h1": "h2", "w1": "w5", "r1": "r7", "f1": "f5", "g1": "g8", "o1": "o3"}
+HIT = {"w1": "w4", "r1": "r6c", "g1": "g7"}
+REVEAL = "h2"
+SPARK = ["w9b", "r4", "r5", "g4", "o3b", "o3c"]
+RUMB = [("h3", 0.2, 0.2), ("f2", 0.3, 0.2), ("g9", 0.2, 0.2)]
+KEYW_EXTRA = """black hole holes light dark darkness horizon spaghetti spaghettification stretched gravity time freeze nothing
+supernova neutron sagittarius ton monster billion trillion galaxy einstein hawking wormhole forever stars family giant small"""
+NOTES = {"h1": "illustration", "h2": "ray-traced simulation (Schwarzschild)", "h3": "ray-traced simulation", "h4": "illustration",
+         "h5": "ray-traced simulation · figure not to scale", "h6": "ray-traced simulation",
+         "w1": "illustration", "w1b": "illustration", "w1c": "illustration", "w2": "illustration", "w3": "illustration", "w4": "illustration",
+         "w4b": "illustration", "w5": "ray-traced simulation", "w6": "Schwarzschild radius of the Sun ≈ 3 km", "w7": "Schwarzschild radius of Earth ≈ 9 mm",
+         "w7b": "illustration", "w8": "ray-traced simulation", "w9": "light paths computed with the photon orbit equation", "w9b": "orbit schematic",
+         "w9c": "sunlight takes ≈ 8 min 20 s to reach Earth", "w9d": "schematic",
+         "r1": "illustration", "r2": "Gaia BH1: El-Badry et al. 2023 · illustration", "r2b": "ray-traced simulation · estimate from population models",
+         "r2c": "illustration", "r3": "Milky Way illustration", "r3b": "orbits schematic · S2 periapsis speed ≈ 7,650 km/s",
+         "r3c": "orbits schematic", "r3d": "ray-traced simulation · flare reported 2019 (Do et al.)",
+         "r4": "our simulation, not the EHT image", "r5": "our simulation, not the EHT image", "r5b": "EHT sites approximate",
+         "r6": "our simulation, not the EHT image", "r6b": "illustration", "r6c": "illustration · GW150914", "r6d": "illustration",
+         "r7": "ray-traced simulation", "r8": "mass estimates for TON 618 vary", "r9": "horizon and orbit sizes to scale (66 billion suns)",
+         "r10": "illustration", "r10b": "illustration", "r10c": "illustration",
+         "f1": "ray-traced simulation · figure not to scale", "f2": "ray-traced simulation", "f3": "illustration", "f4": "illustration",
+         "f5": "ray-traced simulation · illustration", "f6": "illustration", "f7": "ray-traced simulation",
+         "g1": "ray-traced simulation", "g1b": "shadow radius ≈ 2.6 × Schwarzschild radius", "g2": "ray-traced simulation · disc not to scale",
+         "g3": "ray-traced simulation", "g3b": "ray-traced simulation with Doppler beaming", "g3c": "illustration (no frame-dragging in this simulation)",
+         "g4": "ray-traced simulation from the photon sphere", "g5": "clocks illustrative", "g5b": "illustrative numbers",
+         "g6": "illustration", "g7": "ray-traced simulation", "g8": "ray-traced simulation", "g8b": "illustration",
+         "g9": "illustration", "g9b": "illustration", "g10": "illustration", "g11": "estimates for a free fall from the horizon",
+         "g12": "illustration", "g12b": "illustration · hypothetical", "g12c": "illustration",
+         "o1": "ray-traced simulation", "o1b": "illustration", "o2": "Hawking radiation · illustration", "o3": "illustration",
+         "o3b": "illustration", "o3c": "illustration", "o4": "illustration", "o5": "ray-traced simulation"}

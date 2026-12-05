@@ -150,3 +150,37 @@ def test_exchange_broker_handles_fees_and_precision():
     sell = br.sell("AAA/USDT", fill.qty, 100)
     assert sell.qty <= ex.balance["AAA"] + fill.qty        # never sells more than held
     assert br.buy("AAA/USDT", 0.0001, 100) is None         # below exchange minimum -> skipped
+
+
+def test_telegram_is_off_without_settings():
+    from bot.notify import Telegram
+    tg = Telegram(token="", chat_id="")
+    assert not tg.enabled
+    tg.send("nothing happens")          # must not raise or start a thread
+    assert tg._thread is None
+
+
+def test_engine_sends_alerts_for_trades_and_halt(cfg):
+    msgs = []
+    eng = Engine(cfg, SimBroker(10_000, 0, 0), on_event=msgs.append)
+    eng.open("AAA/USDT", 100, 2, 0, {"AAA/USDT": 100})
+    eng.state.positions["AAA/USDT"]["stop"] = 0
+    eng.begin_step(HOUR, {"AAA/USDT": 100})
+    eng.begin_step(2 * HOUR, {"AAA/USDT": 1})       # crash -> halt -> sell
+    assert msgs[0].startswith("🟢 BUY AAA/USDT")
+    assert any("HALTED" in m for m in msgs)
+    assert any(m.startswith("🔴 SELL AAA/USDT") for m in msgs)
+
+
+def test_telegram_worker_sends_in_background(monkeypatch):
+    from bot import notify
+    sent = []
+
+    class Resp:
+        ok = True
+
+    monkeypatch.setattr(notify.requests, "post", lambda url, json, timeout: sent.append(json) or Resp())
+    tg = notify.Telegram(token="t", chat_id="42", tag="DEMO")
+    tg.send("hello")
+    tg.close()
+    assert sent == [{"chat_id": "42", "text": "[DEMO] hello", "disable_web_page_preview": True}]

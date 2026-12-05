@@ -145,6 +145,55 @@ Raise `capital_limit` slowly, and only if real results stay close to demo.
 
 ---
 
+## Telegram alerts (optional)
+
+Get a message on your phone for every buy and sell, a daily summary, connection
+problems, and if the bot stops or halts.
+
+1. In Telegram, search for **@BotFather** (blue tick), send `/newbot`, and pick a name.
+   It replies with a **token** like `123456789:AAH...`.
+2. Put it in `.env`: `TELEGRAM_BOT_TOKEN=123456789:AAH...`
+3. Open your new bot in Telegram and press **START**.
+4. Run `python run.py telegram`. It prints your chat ID. Put it in `.env` as `TELEGRAM_CHAT_ID=...`
+5. Run `python run.py telegram` again. You should get a test message.
+
+Then start the bot as usual (`python run.py demo`). Alerts look like this:
+```
+[DEMO] 🟢 BUY ETH/USDT
+0.00812 @ 3,079.5000 (cost 25.01)
+stop-loss 2,951.2000
+equity 100.00
+```
+If Telegram is down or the token is wrong, the bot keeps trading and only logs a warning.
+Keep the token secret: anyone with it can send messages as your bot.
+
+## Run it on your phone (Android)
+
+1. Install **Termux from F-Droid**: https://f-droid.org/packages/com.termux/
+   (not the Play Store version, which is outdated).
+2. In Termux:
+   ```
+   pkg update && pkg upgrade
+   pkg install python git tmux nano python-numpy
+   pip install pyyaml ccxt pandas
+   git clone -b ccr-b9efd3cf-3o4pey https://github.com/TvxDark/true-scale.git
+   cd true-scale/crypto-bot
+   cp .env.example .env
+   nano .env
+   ```
+   If `pandas` fails to install: `pkg install tur-repo` then `pkg install python-pandas`.
+3. Start it in the background:
+   ```
+   termux-wake-lock
+   tmux new -s bot
+   python run.py demo
+   ```
+   Press **Ctrl+B** then **D** to leave it running. `tmux attach -t bot` brings it back.
+4. Settings → Apps → Termux → Battery → **Unrestricted**. Keep the phone charging and on Wi-Fi.
+
+**iPhone:** iOS can't keep the bot running, so rent a small Ubuntu cloud server (outside the
+USA, because Binance blocks US servers) and connect to it with the **Termius** app.
+
 ## About the "20 GitHub repos for AI trading" lists
 
 Lists like that go around on X. What each one means for this bot:
@@ -166,11 +215,12 @@ None of them can make a bot profitable by itself. The rules in "Step 4" still ap
 ```
 config.yaml        all settings (coins, strategy, risk limits)
 .env               your API keys (never share or upload this file)
-run.py             commands: backtest / paper / demo / live / check / status / report / close-all
+run.py             commands: backtest / robustness / paper / demo / live / telegram / check / status / report / close-all
 bot/strategy.py    buy and sell rules
 bot/engine.py      risk rules, position sizing, stop-losses (shared by every mode)
 bot/brokers.py     simulated broker and real exchange orders
 bot/runner.py      the 24/7 loop for paper / demo / live
+bot/notify.py      Telegram alerts
 bot/backtest.py    replays history through the same engine
 tests/             safety tests:  python -m pytest -q
 state/  logs/      created when the bot runs (positions, trades, logs)

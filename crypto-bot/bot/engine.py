@@ -10,6 +10,7 @@ import logging
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 from .strategy import TrendStrategy
 
@@ -58,7 +59,8 @@ def ts_str(ts_ms: int | float) -> str:
 
 class Engine:
     def __init__(self, cfg: dict, broker, state: State | None = None,
-                 capital_limit: float | None = None, trades_csv: Path | None = None):
+                 capital_limit: float | None = None, trades_csv: Path | None = None,
+                 on_event: Callable[[str], None] | None = None):
         self.cfg = cfg
         self.risk = cfg["risk"]
         self.strategy = TrendStrategy(cfg["strategy"])
@@ -68,6 +70,7 @@ class Engine:
         self.trades: list[Trade] = []
         self.trades_csv = trades_csv
         self._cash_cache: float | None = None
+        self.on_event = on_event or (lambda text: None)
 
     # ---- money -----------------------------------------------------------
     def positions(self) -> dict[str, Position]:
@@ -104,6 +107,7 @@ class Engine:
             self.state.halt_reason = (
                 f"max drawdown hit: equity {eq:.2f} vs peak {self.state.peak_equity:.2f}")
             log.error("HALT: %s. Selling everything and stopping new trades.", self.state.halt_reason)
+            self.on_event(f"⛔ BOT HALTED\n{self.state.halt_reason}\nSelling everything and stopping new trades.")
             self.close_all(prices, ts_ms, "max drawdown")
         return eq
 
@@ -195,6 +199,13 @@ class Engine:
         self.trades.append(t)
         log.info("%s %s %s qty=%.6f @ %.4f fee=%.4f pnl=%+.2f (%s) equity=%.2f",
                  t.time, side, symbol, qty, price, fee, pnl, reason, t.equity)
+        if side == "BUY":
+            stop = self.state.positions.get(symbol, {}).get("stop", 0)
+            self.on_event(f"🟢 BUY {symbol}\n{qty:.6g} @ {price:,.4f} (cost {qty * price:,.2f})\n"
+                          f"stop-loss {stop:,.4f}\nequity {t.equity:,.2f}")
+        else:
+            self.on_event(f"{'✅' if pnl > 0 else '🔴'} SELL {symbol} ({reason})\n{qty:.6g} @ {price:,.4f}\n"
+                          f"profit {pnl:+,.2f}\nequity {t.equity:,.2f}")
         if self.trades_csv:
             new = not self.trades_csv.exists()
             self.trades_csv.parent.mkdir(parents=True, exist_ok=True)

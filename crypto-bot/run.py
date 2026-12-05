@@ -3,6 +3,7 @@
 
   python run.py backtest            test the strategy on past data (no account needed)
   python run.py robustness          is the backtest profit real or luck? (cost stress, periods, settings)
+  python run.py telegram            set up and test Telegram alerts
   python run.py paper               live prices, simulated money (no account needed)
   python run.py check --mode demo   test your demo API keys
   python run.py demo                real orders on the exchange TESTNET (fake money)
@@ -94,6 +95,27 @@ def cmd_robustness(cfg, args) -> None:
         "Some checks failed: treat backtest profits with suspicion and rely on demo results."))
 
 
+def cmd_telegram(cfg, args) -> None:
+    import os
+
+    from bot.notify import Telegram, find_chat_ids
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        sys.exit("Put TELEGRAM_BOT_TOKEN=... in .env first (from @BotFather in Telegram). See README.")
+    if not os.environ.get("TELEGRAM_CHAT_ID", "").strip():
+        chats = find_chat_ids(token)
+        if not chats:
+            sys.exit("No chat found. Open your bot in Telegram, press START (or send it any message), "
+                     "then run this command again.")
+        print("Found these chats. Put the right one in .env as TELEGRAM_CHAT_ID=...")
+        for cid, name in chats:
+            print(f"  TELEGRAM_CHAT_ID={cid}    ({name})")
+        return
+    ok, err = Telegram(tag="TEST").send_now("✅ Telegram alerts work! You'll get a message on every "
+                                            "buy, sell, daily summary and problem.")
+    print("Test message sent. Check Telegram." if ok else f"Sending failed: {err}")
+
+
 def cmd_check(cfg, args) -> None:
     from bot.exchange import connect, fetch_prices, usable_symbols
     ex = connect(cfg, args.mode)
@@ -149,6 +171,7 @@ def main() -> None:
     rb = sub.add_parser("robustness")
     rb.add_argument("--days", type=int)
     rb.add_argument("--exchange", help="download history from this exchange instead")
+    sub.add_parser("telegram", help="set up / test Telegram alerts")
     for name in ("paper", "demo", "live"):
         sub.add_parser(name)
     for name in ("check", "report", "status", "close-all"):
@@ -164,6 +187,8 @@ def main() -> None:
         cmd_backtest(cfg, args)
     elif args.cmd == "robustness":
         cmd_robustness(cfg, args)
+    elif args.cmd == "telegram":
+        cmd_telegram(cfg, args)
     elif args.cmd in ("paper", "demo", "live"):
         from bot.runner import run
         run(cfg, args.cmd)

@@ -58,7 +58,17 @@ function terrain(kind) {
   g.computeVertexNormals();
   const col = { mer: 0x8d8780, ven: 0x4a3a30, mar: 0xb5643a }[kind];
   const tex = w.T.moon.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(90, 90);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, metalness: 0 }));
+  const mat = new THREE.MeshStandardMaterial({ color: col, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, metalness: 0 });
+  // the 90x-repeated detail map tiles visibly from altitude: fade it into a non-repeating fbm "macro" layer with distance
+  const macro = (() => { const R = 512, c = document.createElement("canvas"); c.width = c.height = R; const gg = c.getContext("2d"); const im = gg.createImageData(R, R); const o = kind.length * 7.3;
+    for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) { const v = clamp(0.5 + (fbm(x / 48 + o, y / 48, 6) - 0.5) * 1.5 + (fbm(x / 9 + o, y / 9, 3) - 0.5) * 0.4); const i = (y * R + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v * 255; im.data[i + 3] = 255; }
+    gg.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t; })();
+  mat.onBeforeCompile = (sh) => { sh.uniforms.macro = { value: macro };
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vMac;").replace("#include <uv_vertex>", "#include <uv_vertex>\nvMac = uv;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vMac; uniform sampler2D macro;")
+      .replace("#include <map_fragment>", "vec4 baseC = diffuseColor;\n#include <map_fragment>\nfloat fd = smoothstep(25.0, 350.0, length(vViewPosition)); float mc = 0.45 + 1.1 * texture2D(macro, vMac).r;\nvec3 farC = baseC.rgb * texture(map, vMapUv, 12.0).rgb * mc; diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, mc, 0.5), farC, fd);")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, fd));"); };
+  const m = new THREE.Mesh(g, mat);
   const gr = new THREE.Group(); gr.add(m);
   // rocks near the camera
   const rg = new THREE.IcosahedronGeometry(1, 2); const rp = rg.attributes.position;
@@ -92,7 +102,7 @@ const SKY = {
   storm: { zen: [0.45, 0.25, 0.12], hor: [0.6, 0.35, 0.18], sunC: [0.8, 0.5, 0.25], sunS: 0.0, glowS: 0.5, stars: 0, fog: [0x8a4e28, 20, 500] },
 };
 function groundView(kind, sky, camPos, look, sunAz, sunAlt, fov = 50) {
-  const G = GROUND[kind]; G.visible = true; const sp = SKY[sky];
+  const G = GROUND[kind]; G.visible = true; G.scale.set(1, 1, 1); const sp = SKY[sky];
   skyU.zen.value.setRGB(...sp.zen); skyU.hor.value.setRGB(...sp.hor); skyU.sunC.value.setRGB(...sp.sunC); skyU.sunS.value = sp.sunS; skyU.glowS.value = sp.glowS; skyU.stars.value = sp.stars;
   const sd = V3(Math.cos(rad(sunAlt)) * Math.sin(rad(sunAz)), Math.sin(rad(sunAlt)), -Math.cos(rad(sunAlt)) * Math.cos(rad(sunAz))); skyU.sunD.value.copy(sd);
   setSunDir(sd.y > 0.02 ? sd : V3(sd.x, 0.02, sd.z)); w.sunSprite.visible = false; w.setBg(skyScene);
@@ -316,7 +326,7 @@ function render(t) {
     // ------------------------------------------------ HOOK
     case "hook_fall": dive(JUP, lt, dur, k, 1.2, 0.08, 0xff8a3a, 0.35 * k, 0.6 + t * 0.01); setSunDir(V3(0.4, 0.8, 0.3)); w.ambient.intensity = 0.15; break;
     case "hook_ground": {                           // a rocky surface rushing up, then impact
-      const y = loglerp(2600, 2.2, Math.min(1, easeIn(clamp(k * 1.35)))); groundView("mer", "mer", V3(0, y, 0), V3(0, y * 0.2, -Math.max(30, y * 1.3)), 30, 25, 60);
+      const y = loglerp(2600, 2.2, Math.min(1, easeIn(clamp(k * 1.35)))); groundView("mer", "mer", V3(0, y, 0), V3(0, y * 0.2, -Math.max(30, y * 1.3)), 30, 25, 60); GROUND.mer.scale.set(Math.max(1, y / 1000), 1, Math.max(1, y / 1000));
       setStreaks(V3(0, -1, 0), Math.max(5, y * 0.4), Math.max(2, y * 0.15), lt, 0.4 * (1 - clamp((k - 0.72) * 6)));
       if (k > 0.74) { show(flash3); flash3.position.copy(w.cam.position).add(V3(0, -1, -3)); flash3.scale.setScalar(30); flash3.material.opacity = Math.exp(-(k - 0.74) * 12); }
       break; }
@@ -419,7 +429,7 @@ function render(t) {
     // ------------------------------------------------ MARS
     case "mar_space": case "mar_space2": hero(MAR, V3(-0.3, 0.2, 1), lerp(3.6, 3.1, easeOut(k)), W * (S.shot === "mar_space" ? 0.62 : 0.4), H * 0.5, 3.6 + t * 0.03, V3(0.5, 0.25, 1)); break;
     case "mar_entry": case "mar_fall": { const a0 = S.shot === "mar_entry" ? [1.4, 0.35] : [0.35, 0.05]; dive(MAR, lt, dur, k, a0[0], a0[1], 0xff7a30, S.shot === "mar_fall" ? 0.7 : 0.15 * k, 3.8); setSunDir(V3(0.5, 0.8, 0.3)); w.ambient.intensity = 0.15; break; }
-    case "mar_fall2": { const y = loglerp(9000, 600, k); groundView("mar", "mar", V3(0, y, 0), V3(0, 0, -y * 0.6), 120, 30, 70); setStreaks(V3(0, -1, 0), y * 0.3, y * 0.08, lt * 1.5, 0.35); break; }
+    case "mar_fall2": { const y = loglerp(9000, 600, k); groundView("mar", "mar", V3(0, y, 0), V3(0, 0, -y * 0.6), 120, 30, 70); const f = Math.max(1, y / 800); GROUND.mar.scale.set(f, 1, f); w.scene.fog.near = y * 1.6; w.scene.fog.far = y * 30; setStreaks(V3(0, -1, 0), y * 0.3, y * 0.08, lt * 1.5, 0.35); break; }
     case "mar_rover": { show(MAR, capsule, plasma); atmoOf(MAR).visible = false; MAR.scale.setScalar(3000); MAR.position.set(0, -3050, 0); MAR.rotation.set(Math.PI / 2, 0, 0.6); setSunDir(V3(0.4, 0.8, 0.4));
       capsule.position.set(0, 0, 0); capsule.rotation.set(0.35, 0, 0.1 * Math.sin(t * 3)); plasma.position.set(0, -1.6, 0.3); plasma.scale.setScalar(9 + Math.sin(t * 20)); plasma.material.opacity = 0.9;
       look(V3(9, 3, 11), V3(0, -0.5, 0), 40); setStreaks(V3(0, -1, 0.2), 20, 6, lt * 1.6, 0.45, 0xffa060);

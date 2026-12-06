@@ -11,6 +11,9 @@ PROJ = f"{ROOT}/{P_.PROJ_NAME}"; SRC1 = f"{ROOT}/hf3_1_mini_moon"; TEX = f"{ROOT
 Y = lambda s: f'<span class="y">{s}</span>'
 TD = os.environ.get("TIMING_DIR", DIR)
 segs = json.load(open(f"{TD}/segs.json")); words = json.load(open(f"{TD}/words.json"))
+for _i in range(len(words) - 2, -1, -1):   # the voice timings split "1.3" into "1." + "3": glue them back for the captions
+    if re.fullmatch(r"\d+\.", words[_i]["w"]) and re.match(r"\d", words[_i + 1]["w"]):
+        words[_i] = dict(words[_i], w=words[_i]["w"] + words[_i + 1]["w"], e=words[_i + 1]["e"]); del words[_i + 1]
 TOTAL = round(float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"{TD}/voice.wav"])), 2)
 SI = {s["id"]: i for i, s in enumerate(segs)}
 S = lambda sid: segs[SI[sid]]["s"]

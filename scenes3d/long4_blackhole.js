@@ -2,6 +2,8 @@
 // Black-hole shots are ray-traced: each pixel's light ray is bent with the Schwarzschild photon equation (units: r_s = 1),
 // crossing a thin accretion disc (Doppler beaming + gravitational redshift) or escaping to a lensed starfield.
 import { THREE, createWorld, makeEarth, makeSun, makeTrail, run, clamp, ease, easeOut, easeIn, lerp, loglerp, V3, W, H, mulberry32 } from "./lib/space.js";
+import { makeAstronaut } from "./lib/astro.js";
+import { makeEnv } from "./lib/surface.js";
 
 const SH = window.__SHOTS;
 const $ = (id) => document.getElementById(id);
@@ -127,16 +129,19 @@ const jets = new THREE.Group(); w.scene.add(jets);
 for (const s of [1, -1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 2.2, 60, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   c.position.y = s * 31; c.rotation.z = s > 0 ? 0 : Math.PI; jets.add(c); }
 
-// "you": the astronaut (1 unit = 1 m tall-ish figure)
-const you = new THREE.Group(); w.scene.add(you);
-const suitMat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6, metalness: 0.05, emissive: 0x000000 });
-{ const visor = new THREE.MeshStandardMaterial({ color: 0xd4a33a, roughness: 0.15, metalness: 0.9, envMap: null });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.6, 6, 12), suitMat); you.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16), suitMat); head.position.y = 0.66; you.add(head);
-  const vz = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16, 0, Math.PI, 0.3, 1.6), visor); vz.position.set(0, 0.68, 0.07); vz.rotation.y = -Math.PI / 2; you.add(vz);
-  for (const s of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.5, 4, 8), suitMat); arm.position.set(s * 0.42, 0.2, 0); arm.rotation.z = s * 1.0; you.add(arm);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.6, 4, 8), suitMat); leg.position.set(s * 0.16, -0.72, 0); leg.rotation.z = s * 0.15; you.add(leg); }
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.22), suitMat); pack.position.set(0, 0.15, -0.3); you.add(pack); }
+// "you": the astronaut (shared realistic rig: layered suit, PLSS, gold visor, gloved hands; posed by IK)
+const ASTRO = makeAstronaut(w, { env: makeEnv(w, [0.03, 0.03, 0.045], [0.01, 0.01, 0.012], V3(0.4, 0.5, 1), [5, 4.6, 4.2]) });
+const you = new THREE.Group(); w.scene.add(you); you.add(ASTRO.root); ASTRO.root.position.y = -0.15;
+const suitMat = ASTRO.materials.suit; const SUIT0 = suitMat.color.clone();
+const youMats = []; ASTRO.root.traverse((o) => { if (o.material && !youMats.includes(o.material)) youMats.push(o.material); });
+const EM0 = youMats.map((m) => (m.emissive ? m.emissive.clone() : null));
+function youLook({ col = null, em = null, op = 1 } = {}) { if (col) suitMat.color.copy(col);
+  youMats.forEach((m, j) => { if (m.emissive) m.emissive.copy(em || EM0[j]); m.transparent = op < 1; m.opacity = op; m.depthWrite = op >= 1; }); }
+// drifting in free fall: limbs loose, slow breathing sway
+function floatPose(t) { const a = Math.sin(t * 0.9), b = Math.sin(t * 0.7 + 1);
+  ASTRO.pose({ pelvisPos: V3(0, 0, 0), yaw: 0, lean: 0.22, feet: { [-1]: { p: V3(-0.17, -0.9, 0.12 + 0.05 * a), pitch: -0.4 }, [1]: { p: V3(0.2, -0.86, -0.05 - 0.05 * a), pitch: -0.5 } },
+    arms: { [-1]: { fwd: 0.45 + 0.2 * b, out: 0.62, elbow: 0.8 }, [1]: { fwd: 0.15 - 0.2 * b, out: 0.7, elbow: 0.6 } } }); }
+let curT = 0;
 const youKey = new THREE.PointLight(0xffffff, 0, 30); w.scene.add(youKey);
 // a stream of atoms (spaghettification)
 const NST = 1600; const stPos = new Float32Array(NST * 3); const stGeo = new THREE.BufferGeometry(); stGeo.setAttribute("position", new THREE.BufferAttribute(stPos, 3));
@@ -223,7 +228,7 @@ function reset() {
   earth.group.position.set(0, 0, 0); earth.group.scale.setScalar(1); earth.uniforms.lights.value = 1; sun.mesh.position.set(0, 0, 0); sun.mesh.scale.setScalar(1); sun.uniforms.bright.value = 1;
   star.position.set(0, 0, 0); star.scale.setScalar(1); star.material.color.set(0xbfd4ff); star.material.opacity = 1; star.material.transparent = false;
   [tokA, tokB, tokC].forEach((g) => { g.position.set(0, 0, 0); g.scale.setScalar(1); g.userData.gl.material.opacity = 0.5; });
-  you.position.set(0, 0, 0); you.rotation.set(0, 0, 0); you.scale.set(1, 1, 1); suitMat.color.set(0xf2f2ee); suitMat.emissive.set(0x000000); suitMat.opacity = 1; suitMat.transparent = false; youKey.intensity = 0; stream.material.size = 0.05; stream.material.opacity = 1; stream.material.color.set(0xffe0c0);
+  you.position.set(0, 0, 0); you.rotation.set(0, 0, 0); you.scale.set(1, 1, 1); youLook({ col: SUIT0 }); youKey.intensity = 0; stream.material.size = 0.05; stream.material.opacity = 1; stream.material.color.set(0xffe0c0);
   gal.position.set(0, 0, 0); gal.rotation.set(0, 0, 0); gal.userData.mat.uniforms.op.value = 1; jets.scale.setScalar(1);
   w.sky.material.color.setRGB(0.55, 0.55, 0.594); w.sky.visible = true; w.sunSprite.visible = false; w.sunLight.intensity = 3.2; w.ambient.color.set(0x223344); w.ambient.intensity = 0.15; setSunDir(SUN0);
   labs.forEach((l) => { l.style.opacity = 0; l.style.color = ""; l.style.fontSize = ""; }); w.cam.fov = 40; w.bgCam.fov = 40; w.bgCam.updateProjectionMatrix();
@@ -235,12 +240,12 @@ function draw() {
   blitU.tex.value = BH.rt.texture; blitU.eht.value = BH.eht ? 1 : 0; R.clear(); R.render(blitScene, ortho); R.clearDepth(); R.render(w.scene, w.cam);
 }
 // astronaut lit by a key light near the camera
-function youAt(pos, s = 1, rot = [0.3, 0.6, 0.2], key = 1.2) { show(you); you.position.copy(pos); you.scale.setScalar(s); you.rotation.set(...rot);
+function youAt(pos, s = 1, rot = [0.3, 0.6, 0.2], key = 1.2) { show(you); floatPose(curT); you.position.copy(pos); you.scale.setScalar(s); you.rotation.set(...rot);
   youKey.intensity = key * 40 * s * s; youKey.distance = 30 * s; youKey.position.copy(w.cam.position).lerp(pos, 0.5).add(V3(0, s, 0)); w.ambient.intensity = 0.35; }
 
 function render(t) {
   let i = 0; for (let j = 0; j < SH.length; j++) if (t >= SH[j].s) i = j;
-  const S = SH[i], lt = t - S.s, dur = S.e - S.s, k = clamp(lt / dur); reset();
+  const S = SH[i], lt = t - S.s, dur = S.e - S.s, k = clamp(lt / dur); reset(); curT = t;
   const on = (at, f = 3) => clamp((t - at) * f); bhU.time.value = 8 + lt;   // shot-local: absolute time winds the disc pattern into fine, aliasing stripes late in the video
   switch (S.shot) {
     // ------------------------------------------------ HOOK
@@ -351,15 +356,15 @@ function render(t) {
       labAt(labs[1], W * 0.78, H * 0.3, 1, close ? `HOME  ${(far / 86400 / 365 * 30).toFixed(1)} yr` : `FRIEND  ${String(Math.floor(far / 60)).padStart(2, "0")}:${String(Math.floor(far % 60)).padStart(2, "0")}`, "42px", "#9fd8ff");
       if (close) labAt(labs[2], W * 0.5, H * 0.75, on(S.s + 1.0), "HYPOTHETICAL · HOVERING JUST ABOVE THE HORIZON", "26px", "#cfd8e0"); break; }
     case "big_time2": { bhView(V3(0, 2.5, 26), V3(0, 0, 0), 40, {}); const f = 1 - Math.exp(-lt * 0.8); youAt(V3(lerp(0, 0, f), lerp(3.5, 3.2, f), lerp(16, 9.5, f)), 0.35 * (1 - 0.4 * f), [0.3, 0.6, 0.2]);
-      suitMat.color.setRGB(1, lerp(1, 0.3, f), lerp(1, 0.2, f)); suitMat.transparent = true; suitMat.opacity = 1 - 0.95 * f; break; }
+      youLook({ col: new THREE.Color(1, lerp(1, 0.3, f), lerp(1, 0.2, f)).multiply(SUIT0), op: 1 - 0.95 * f }); break; }
     case "big_cross": case "big_cross2": { const r = S.shot === "big_cross" ? lerp(3, 1.05, ease(k)) : lerp(1.05, 0.95, k);
       if (S.shot === "big_cross") { const d = lerp(16, 9, ease(k)); bhView(V3(0, 1.6, d), V3(0, 0, 0), 50, {}); youAt(V3(-0.6, 0.6, d - lerp(3, 6, ease(k))), 0.22, [0.2, 0.9 + t * 0.12, 0.3], 2); } else bhView(V3(0, 0, r), V3(0, 0, -1), 70, { inside: 1, inR: 1.5 }, V3(0, 1, 0));
-      if (S.shot === "big_cross2") { youAt(V3(0.2, -0.05, r - 0.5), 0.05, [0.4, 0.7 + t * 0.1, 0.3], 2.5); suitMat.emissive.setRGB(0.25, 0.08, 0.02); }
+      if (S.shot === "big_cross2") { youAt(V3(0.2, -0.05, r - 0.5), 0.05, [0.4, 0.7 + t * 0.1, 0.3], 2.5); youLook({ em: new THREE.Color(0.25, 0.08, 0.02) }); }
       if (S.shot === "big_cross2") labAt(labs[0], W * 0.5, H * 0.73, on(S.s + 1.2), "YOU ARE NOW INSIDE", "34px", "#ff8c3c"); break; }
     case "look_back": bhView(V3(0, 0, 0.9), V3(0, 0, 2), 70, { inside: 1, inR: lerp(1.3, 0.45, ease(k)) }); break;
     case "inside": case "inside2": case "inside3": case "inside_sky": { const r = 0.85 - 0.25 * k;
       bhView(V3(0, 0, r), S.shot === "inside_sky" ? V3(0, 0, 2) : V3(0, 0, -1), 70, { inside: 1, inR: S.shot === "inside_sky" ? 0.45 : 0.35, exposure: 1.6 });
-      if (S.shot !== "inside_sky") { youAt(V3(S.shot === "inside" ? 0.18 : -0.2, -0.04, r - 0.55), 0.05, [0.4, 0.7 + t * 0.1, 0.3], 2.5); suitMat.emissive.setRGB(0.25, 0.08, 0.02); }
+      if (S.shot !== "inside_sky") { youAt(V3(S.shot === "inside" ? 0.18 : -0.2, -0.04, r - 0.55), 0.05, [0.4, 0.7 + t * 0.1, 0.3], 2.5); youLook({ em: new THREE.Color(0.25, 0.08, 0.02) }); }
       if (S.shot === "inside3") labAt(labs[0], W * 0.5, H * 0.5, 1, `${Math.max(0, 60 - lt * 4).toFixed(0)} s`, "120px", "#ff8c3c");
       if (S.shot === "inside") labAt(labs[0], W * 0.5, H * 0.75, on(S.s + 1.5), "SPACE AND TIME SWAP", "40px", "#ffd60a"); break; }
     case "single": { look(V3(0, 0, 10), V3(0, 0, 0), 40); w.sky.visible = false; show(coreGlow); coreGlow.position.set(0, 0, 0); coreGlow.scale.setScalar(0.6 + 0.2 * Math.sin(t * 5)); coreGlow.material.opacity = 0.5;

@@ -1,6 +1,10 @@
 // LONG #3 (Part 2): falling into Mercury, Venus, Mars and the Sun.   1920x1080, seek-driven (HyperFrames).
 // Units: planet radius = 1 in planet shots; metres in ground and spacecraft shots; schematic units in orbit diagrams (not to scale).
 import { THREE, createWorld, makeEarth, makePlanet, makeSun, makeRock, makeTrail, run, clamp, ease, easeOut, easeIn, lerp, loglerp, V3, W, H, mulberry32 } from "./lib/space.js";
+import { makeGround, enableShadows, makeEnv } from "./lib/surface.js";
+import { makeAstronaut, standPose, walkPose, jumpPose, collapsePose } from "./lib/astro.js";
+import { makeCrewLander, makeVenera, makeDust } from "./lib/landers.js";
+import { makeSun2, makeGiant } from "./lib/sun.js";
 
 const SH = window.__SHOTS;
 const $ = (id) => document.getElementById(id);
@@ -16,69 +20,38 @@ const VEN = makePlanet(w, "venus"); atmoOf(VEN).material.uniforms.col.value.set(
 const MAR = makePlanet(w, "mars"); atmoOf(MAR).material.uniforms.col.value.set(1.0, 0.55, 0.38); MAR.material.bumpMap = w.T.mars; MAR.material.bumpScale = 1.5;
 const JUP = makePlanet(w, "jupiter"); atmoOf(JUP).material.uniforms.col.value.set(1.0, 0.85, 0.7);
 const earth = makeEarth(w);
-const SPOTS = [[V3(0.3, 0.25, 1), 0.07], [V3(0.5, 0.2, 0.9), 0.045], [V3(-0.2, -0.3, 1), 0.06], [V3(0.1, -0.22, 1), 0.035]];
-const sun = makeSun(w, { spots: SPOTS }); const SPOTR = SPOTS.map((s) => s[1]);
-const setSpots = (on) => { sun.uniforms.spotR.value = sun.uniforms.spotR.value.map((_, i) => (i < SPOTR.length ? SPOTR[i] * on : 0)); };
+const sun = makeSun2(w);
+const setSpots = (on) => { sun.uniforms.spots.value = Math.min(1, on); sun.uniforms.spotScale.value = Math.max(1, on); };
 const glowSprite = (color, op = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: w.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op })); w.scene.add(s); return s; };
 const plasma = glowSprite(0xff8a3a); const flash3 = glowSprite(0xffffff);
 // haze shell (ocean-Venus illustration, dust storm on Mars)
 const haze = new THREE.Mesh(new THREE.SphereGeometry(1.02, 96, 48), new THREE.MeshStandardMaterial({ color: 0xf0d08a, transparent: true, opacity: 0, roughness: 1, depthWrite: false }));
 w.scene.add(haze);
 // red giant
-const giant = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), new THREE.MeshBasicMaterial({ map: w.T.sun, color: 0xff6a3a })); w.scene.add(giant);
+const GIANT = makeGiant(w); const giant = GIANT.mesh;
 const giantGlow = glowSprite(0xff5a2a, 0.8);
 
-// ================================================================ "you" in space: small glowing figure-like capsule for falls seen from outside
-const youG = new THREE.Group(); w.scene.add(youG);
-{ const suit = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6, metalness: 0.05 }); const visor = new THREE.MeshStandardMaterial({ color: 0xd4a33a, roughness: 0.15, metalness: 0.9, envMap: w.env });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.6, 6, 12), suit); youG.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 16), suit); head.position.y = 0.66; youG.add(head);
-  const vz = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 16, 0, Math.PI, 0.3, 1.6), visor); vz.position.set(0, 0.68, 0.07); vz.rotation.y = -Math.PI / 2; youG.add(vz);
-  for (const s of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.5, 4, 8), suit); arm.position.set(s * 0.42, 0.2, 0); arm.rotation.z = s * 1.0; youG.add(arm);
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.6, 4, 8), suit); leg.position.set(s * 0.16, -0.72, 0); leg.rotation.z = s * 0.25; youG.add(leg); }
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 0.22), suit); pack.position.set(0, 0.15, -0.3); youG.add(pack); }
-
+// ================================================================ "you": jointed astronaut (metres), posed with IK so the boots stand on the ground
+const ASTRO = makeAstronaut(w); const youG = ASTRO.root;
 // ================================================================ ground worlds (metres): terrain + rocks + sky
 function h2(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
 function vn(x, y) { const xi = Math.floor(x), yi = Math.floor(y); let xf = x - xi, yf = y - yi; xf = xf * xf * (3 - 2 * xf); yf = yf * yf * (3 - 2 * yf);
   return lerp(lerp(h2(xi, yi), h2(xi + 1, yi), xf), lerp(h2(xi, yi + 1), h2(xi + 1, yi + 1), xf), yf); }
 const fbm = (x, y, o = 6) => { let s = 0, a = 0.5; for (let i = 0; i < o; i++) { s += a * vn(x, y); x = x * 2.03 + 1.7; y = y * 2.03 + 9.2; a *= 0.5; } return s; };
-function terrain(kind) {
-  const S = 9000, N = 300, g = new THREE.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2); const p = g.attributes.position; const rnd = mulberry32(kind.length * 31);
-  const craters = []; if (kind === "mer") for (let i = 0; i < 140; i++) craters.push([(rnd() - 0.5) * S, (rnd() - 0.5) * S, 20 + Math.pow(rnd(), 3) * 900]);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z); let y = 0;
-    if (kind === "mer") { y = (fbm(x / 900, z / 900) - 0.5) * 160 + (fbm(x / 90, z / 90) - 0.5) * 10;
-      for (const [cx, cz, r] of craters) { const q = Math.hypot(x - cx, z - cz) / r; if (q < 1.6) y += r * 0.2 * (q < 1 ? (q * q - 1) * 0.9 : 0) + r * 0.08 * Math.exp(-Math.pow((q - 1) / 0.18, 2)); } }
-    if (kind === "ven") { y = (fbm(x / 1400, z / 1400) - 0.5) * 120 + (fbm(x / 60, z / 60) - 0.5) * 3;
-      const vd = Math.hypot(x - 600, z + 3800); y += 900 * Math.exp(-Math.pow(vd / 1500, 1.6)); }     // a shield volcano on the horizon
-    if (kind === "mar") { y = (fbm(x / 1100, z / 1100) - 0.5) * 260 + (fbm(x / 120, z / 120) - 0.5) * 14 + Math.sin(x / 38 + fbm(x / 300, z / 300) * 6) * 1.2; }
-    y *= clamp(d / 30, 0.04, 1); p.setY(i, y);
-  }
-  g.computeVertexNormals();
-  const col = { mer: 0x8d8780, ven: 0x4a3a30, mar: 0xb5643a }[kind];
-  const tex = w.T.moon.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(90, 90);
-  const mat = new THREE.MeshStandardMaterial({ color: col, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, metalness: 0 });
-  // the 90x-repeated detail map tiles visibly from altitude: fade it into a non-repeating fbm "macro" layer with distance
-  const macro = (() => { const R = 512, c = document.createElement("canvas"); c.width = c.height = R; const gg = c.getContext("2d"); const im = gg.createImageData(R, R); const o = kind.length * 7.3;
-    for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) { const v = clamp(0.5 + (fbm(x / 48 + o, y / 48, 6) - 0.5) * 1.5 + (fbm(x / 9 + o, y / 9, 3) - 0.5) * 0.4); const i = (y * R + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v * 255; im.data[i + 3] = 255; }
-    gg.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t; })();
-  mat.onBeforeCompile = (sh) => { sh.uniforms.macro = { value: macro };
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vMac;").replace("#include <uv_vertex>", "#include <uv_vertex>\nvMac = uv;");
-    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vMac; uniform sampler2D macro;")
-      .replace("#include <map_fragment>", "vec4 baseC = diffuseColor;\n#include <map_fragment>\nfloat fd = smoothstep(25.0, 350.0, length(vViewPosition)); float mc = 0.45 + 1.1 * texture2D(macro, vMac).r;\nvec3 farC = baseC.rgb * texture(map, vMapUv, 12.0).rgb * mc; diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, mc, 0.5), farC, fd);")
-      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, fd));"); };
-  const m = new THREE.Mesh(g, mat);
-  const gr = new THREE.Group(); gr.add(m);
-  // rocks near the camera
-  const rg = new THREE.IcosahedronGeometry(1, 2); const rp = rg.attributes.position;
-  for (let i = 0; i < rp.count; i++) { const v = V3(rp.getX(i), rp.getY(i), rp.getZ(i)); v.multiplyScalar(0.75 + 0.4 * h2(v.x * 3, v.y * 3 + v.z)); rp.setXYZ(i, v.x, v.y * 0.6, v.z); } rg.computeVertexNormals();
-  const im = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: col, map: w.T.moon, roughness: 1, flatShading: kind !== "mer" }), 420);
-  for (let i = 0; i < 420; i++) { const r = 13 + Math.pow(rnd(), 1.6) * 160, a = rnd() * Math.PI * 2, s = (kind === "ven" ? 0.4 : 0.25) + Math.pow(rnd(), 4) * (kind === "mar" ? 1.6 : 1.2);
-    const x = Math.cos(a) * r, z = Math.sin(a) * r; im.setMatrixAt(i, new THREE.Matrix4().compose(V3(x, -s * 0.2, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(), rnd() * 6, rnd())), V3(s * (kind === "ven" ? 2.2 : 1), s, s))); }
-  gr.add(im); w.scene.add(gr); gr.visible = false; return gr;
-}
-const GROUND = { mer: terrain("mer"), ven: terrain("ven"), mar: terrain("mar") };
+const GROUND = { mer: makeGround(w, "mer", { rockSeed: 7 }), ven: makeGround(w, "ven", { rockSeed: 3 }), mar: makeGround(w, "mar", { rockSeed: 5 }) };
+const shadowBox = enableShadows(w, 4096);
+const ENV = {
+  mer: makeEnv(w, [0.0, 0.0, 0.0], [0.35, 0.33, 0.31], V3(0.3, 0.7, -0.6)), mertw: makeEnv(w, [0.12, 0.08, 0.05], [0.05, 0.045, 0.04], V3(0, 0.05, -1), [2, 1.4, 0.8]),
+  ven: makeEnv(w, [0.75, 0.42, 0.14], [0.25, 0.16, 0.1], V3(0.3, 0.6, -0.6), [1.2, 0.7, 0.3]), mar: makeEnv(w, [0.78, 0.58, 0.42], [0.45, 0.3, 0.2], V3(0.4, 0.5, -0.6)),
+  space: makeEnv(w, [0.02, 0.02, 0.03], [0.02, 0.02, 0.03], V3(0.4, 0.5, 0.8)) };
+const LANDER = makeCrewLander(w, { scheme: "gold" }), LANDER_M = makeCrewLander(w, { scheme: "white" }); const venera = makeVenera(w);
+const DUST = makeDust(w, 2600, 0xb0a89c);
+const envTargets = [youG, LANDER, LANDER_M, venera];
+function setEnv(e) { for (const o of envTargets) o.traverse((m) => { if (m.isMesh && m.material.envMap !== undefined && (m.material.metalness > 0.2 || m.material.envMapIntensity)) m.material.envMap = e; }); }
+// place a lander so all four footpads rest on the ground (pads sink a little into the regolith)
+function seatLander(L, kind, x, z, yaw = 0, lift = 0) { const G = GROUND[kind]; L.rotation.set(0, yaw, 0); let y = -1e9;
+  for (const p of L.userData.pads) { const q = p.clone().applyAxisAngle(V3(0, 1, 0), yaw); y = Math.max(y, G.h(x + q.x, z + q.z)); }
+  L.position.set(x, y - 0.12 + lift, z); show(L); return L.position.y; }
 // sky dome (background scene, rotation-only camera)
 const skyScene = new THREE.Scene();
 const skyU = { zen: { value: new THREE.Color(0, 0, 0) }, hor: { value: new THREE.Color(0, 0, 0) }, sunC: { value: new THREE.Color(1, 1, 1) }, sunD: { value: V3(0, 1, 0) }, sunS: { value: 0.02 }, glowS: { value: 0.2 }, stars: { value: 0 } };
@@ -101,12 +74,21 @@ const SKY = {
   marset:{ zen: [0.05, 0.04, 0.05], hor: [0.22, 0.15, 0.13], sunC: [0.35, 0.55, 0.9], sunS: 0.001, glowS: 0.3, stars: 0.4, fog: [0x2a2224, 300, 6000] },
   storm: { zen: [0.45, 0.25, 0.12], hor: [0.6, 0.35, 0.18], sunC: [0.8, 0.5, 0.25], sunS: 0.0, glowS: 0.5, stars: 0, fog: [0x8a4e28, 20, 500] },
 };
+function seatVenera(kind, x, z, yaw = 0) { const G = GROUND[kind]; let y = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; y = Math.max(y, G.h(x + Math.cos(a) * 1.1, z + Math.sin(a) * 1.1)); }
+  venera.position.set(x, y - 0.06, z); venera.rotation.set(0, yaw, 0); show(venera); }
+const RIM = new THREE.DirectionalLight(0xffc890, 0); w.scene.add(RIM);
+const PUFF = makeDust(w, 900, 0x9a6a48);
+// clear rocks where things stand or walk
+GROUND.mer.clear(-6, -24, 6.5); for (let z = -9; z <= 5; z += 1) GROUND.mer.clear(0, z, 0.9); GROUND.mer.clear(-2.2, -14, 1.0);
+GROUND.mar.clear(7.5, -17, 6.5); for (let z = -11; z <= -5; z += 1) GROUND.mar.clear(1.5, z, 0.9); GROUND.mar.clear(0, -5.5, 1.0); GROUND.mar.clear(0, -6, 1.2); GROUND.mar.clear(1.2, -6, 1.0);
+GROUND.ven.clear(0, 0, 1.6); GROUND.ven.clear(2.6, -7.5, 1.6);
 function groundView(kind, sky, camPos, look, sunAz, sunAlt, fov = 50) {
-  const G = GROUND[kind]; G.visible = true; G.scale.set(1, 1, 1); const sp = SKY[sky];
+  { const gy = GROUND[kind].h(camPos.x, camPos.z); camPos = camPos.clone(); look = look.clone(); camPos.y += gy; look.y += gy; }
+  const G = GROUND[kind].group; G.visible = true; const sp = SKY[sky]; setEnv(ENV[sky === "mertw" ? "mertw" : kind]);
   skyU.zen.value.setRGB(...sp.zen); skyU.hor.value.setRGB(...sp.hor); skyU.sunC.value.setRGB(...sp.sunC); skyU.sunS.value = sp.sunS; skyU.glowS.value = sp.glowS; skyU.stars.value = sp.stars;
   const sd = V3(Math.cos(rad(sunAlt)) * Math.sin(rad(sunAz)), Math.sin(rad(sunAlt)), -Math.cos(rad(sunAlt)) * Math.cos(rad(sunAz))); skyU.sunD.value.copy(sd);
   setSunDir(sd.y > 0.02 ? sd : V3(sd.x, 0.02, sd.z)); w.sunSprite.visible = false; w.setBg(skyScene);
-  w.sunLight.intensity = kind === "mer" ? (sd.y > 0 ? 4.2 : 0.05) : kind === "ven" ? 1.2 : 2.6;
+  w.sunLight.intensity = kind === "mer" ? (sd.y > 0 ? 3.4 : 0.05) : kind === "ven" ? 1.2 : 2.6;
   w.ambient.color.set(kind === "ven" ? 0xff9a50 : kind === "mar" ? 0xd08a60 : 0x334455); w.ambient.intensity = kind === "ven" ? 1.6 : kind === "mar" ? 0.9 : 0.06;
   w.scene.fog = sp.fog ? new THREE.Fog(sp.fog[0], sp.fog[1], sp.fog[2]) : null;
   w.cam.position.copy(camPos); w.cam.up.set(0, 1, 0); w.cam.lookAt(look); w.cam.fov = fov; w.cam.near = 0.05; w.cam.far = 20000; w.cam.updateProjectionMatrix(); w.cam.updateMatrixWorld(true);
@@ -168,16 +150,28 @@ const walk = (() => { const r = mulberry32(5); const p = [V3(0, 0, 0.01)]; let x
 const photon = makeTrail(w, walk, 0.005, 0xffffff, 0.95, 1600);
 
 // granulation plane (Sun's surface up close)
-const granU = { t: { value: 0 }, heat: { value: 1 } };
-const gran = new THREE.Mesh(new THREE.PlaneGeometry(40000, 40000, 1, 1), new THREE.ShaderMaterial({ uniforms: granU,
+const granU = { t: { value: 0 }, heat: { value: 1 }, spot: { value: 0 } };
+const gran = new THREE.Mesh(new THREE.PlaneGeometry(600000, 600000, 1, 1), new THREE.ShaderMaterial({ uniforms: granU,
   vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform float t, heat; varying vec2 vP;
+  fragmentShader: `uniform float t, heat, spot; varying vec2 vP;
     vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1,311.7)), dot(p, vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
-    void main(){ vec2 p = vP / 1300.0; vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+    float hn(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hn(i), hn(i+vec2(1,0)), f.x), mix(hn(i+vec2(0,1)), hn(i+vec2(1,1)), f.x), f.y); }
+    void main(){ vec2 p = vP / 1300.0; p += 0.3 * vec2(vn(p * 1.6 + t * 0.03), vn(p * 1.6 + 5.3 - t * 0.03)) - 0.15;
+      vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = h2(i + g); o = 0.5 + 0.42 * sin(t * 0.35 + 6.2831 * o);
         float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
-      float lane = smoothstep(0.0, 0.16, d2 - d1); float b = mix(0.35, 1.0, lane) * (1.05 - 0.4 * d1);
-      vec3 c = mix(vec3(0.8, 0.25, 0.02), vec3(1.0, 0.85, 0.45), b) * (1.6 * heat);
+      float fw = length(fwidth(p)); float lane = smoothstep(0.0, 0.06 + fw * 1.5, d2 - d1); lane = mix(lane, 0.85, smoothstep(0.04, 0.25, fw));
+      float b = mix(0.42, 1.0, lane) * (1.05 - 0.28 * d1) * (0.9 + 0.2 * vn(vP / 260.0)) * (0.94 + 0.12 * vn(p * 7.0));
+      vec3 c = mix(vec3(0.45, 0.13, 0.02), vec3(1.0, 0.62, 0.2), clamp(b, 0.0, 1.0)); c = mix(c, vec3(1.0, 0.76, 0.38), smoothstep(0.85, 1.05, b) * 0.35);
+      if (spot > 0.0) { float r = length(vP); float th = atan(vP.y, vP.x);
+        float edge = 1.0 + 0.06 * sin(th * 3.0 + 1.0) + 0.03 * sin(th * 7.0 + 2.0) + 0.16 * (vn(vec2(th * 5.0, 3.0)) - 0.5); float x = r / (6500.0 * edge);
+        float fil = 0.65 * vn(vec2(th * 190.0, r / 1400.0)) + 0.35 * vn(vec2(th * 470.0, r / 600.0 + 7.0));
+        float um = smoothstep(0.92, 1.1, x); float pe = smoothstep(2.55, 2.3, x * (1.0 + 0.14 * (vn(vec2(th * 9.0, 1.0)) - 0.5)));
+        vec3 umC = vec3(0.2, 0.055, 0.01) * (0.75 + 0.5 * vn(vP / 420.0)) + vec3(0.5, 0.2, 0.04) * smoothstep(0.86, 0.95, vn(vP / 170.0));
+        vec3 peC = mix(vec3(0.28, 0.07, 0.01), vec3(0.95, 0.5, 0.12), smoothstep(0.25, 0.85, fil) * (0.65 + 0.35 * smoothstep(1.0, 2.4, x)));
+        c = mix(c, mix(umC, peC, um), pe * spot); }
+      c *= 1.3 * heat;
       gl_FragColor = vec4(c, 1.0); }` }));
 gran.rotation.x = -Math.PI / 2; w.scene.add(gran);
 
@@ -208,13 +202,6 @@ const parker = new THREE.Group(); w.scene.add(parker);
   for (const s of [-1, 1]) { const pn = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.03, 0.4), panel); pn.position.set(s * 0.85, 0, 0.35); parker.add(pn); }
   const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2.2, 4), metal); ant.rotation.x = Math.PI / 2; ant.position.set(0, 0.25, -1.0); parker.add(ant); }
 const shieldGlow = glowSprite(0xffb060, 0.9);
-// Venera 13 lander
-const venera = new THREE.Group(); w.scene.add(venera);
-{ const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.12, 12, 48), metal); ring.rotation.x = Math.PI / 2; ring.position.y = 0.15; venera.add(ring);
-  const sph = new THREE.Mesh(new THREE.SphereGeometry(0.85, 32, 16), new THREE.MeshStandardMaterial({ color: 0xb9b3a6, roughness: 0.5, metalness: 0.6, envMap: w.env })); sph.position.y = 1.0; venera.add(sph);
-  const disk = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.08, 32), metal); disk.position.y = 2.3; venera.add(disk);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.6, 12), metal); neck.position.y = 1.95; venera.add(neck);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 6), metal); leg.position.set(Math.cos(a) * 0.9, 0.5, Math.sin(a) * 0.9); leg.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); venera.add(leg); } }
 // Mars entry capsule + parachute
 const capsule = new THREE.Group(); w.scene.add(capsule);
 { const heat = new THREE.Mesh(new THREE.ConeGeometry(2.25, 0.8, 48), new THREE.MeshStandardMaterial({ color: 0x5a3a2a, roughness: 0.9 })); heat.rotation.x = Math.PI; heat.position.y = -0.4; capsule.add(heat);
@@ -289,7 +276,7 @@ function look(pos, target, fov = 40, up = V3(0, 1, 0)) {
 }
 const ALL = [MER, VEN, MAR, JUP, earth.group, sun.mesh, haze, giant, giantGlow, youG, airship, plasma, flash3, xs, photon, gran, bepi, parker, shieldGlow, venera, capsule, chute, lifeRock, orb, ghIn, ghOut, spinArc, spinHead, bh, streaks].flat();
 function reset() {
-  ALL.forEach((o) => (o.visible = false)); Object.values(GROUND).forEach((g) => (g.visible = false)); decks.forEach((d) => (d.visible = false));
+  ALL.forEach((o) => (o.visible = false)); Object.values(GROUND).forEach((g) => (g.group.visible = false)); [LANDER, LANDER_M, DUST.pts, PUFF.pts].forEach((o) => (o.visible = false)); RIM.intensity = 0; w.sunLight.castShadow = false; setEnv(ENV.space); youG.scale.setScalar(1); decks.forEach((d) => (d.visible = false));
   for (const P of [VEN, MAR, JUP]) atmoOf(P).visible = true;
   for (const P of [MER, VEN, MAR, JUP]) { P.position.set(0, 0, 0); P.scale.setScalar(1); P.rotation.set(0, 0, 0); P.material.opacity = 1; P.material.transparent = false; }
   earth.group.position.set(0, 0, 0); earth.group.scale.setScalar(1); sun.mesh.position.set(0, 0, 0); sun.mesh.scale.setScalar(1); sun.corona.visible = true; sun.uniforms.bright.value = 1; sun.uniforms.heat.value = 0; setSpots(0);
@@ -313,27 +300,29 @@ function dive(P, lt, dur, k, alt0, alt1, glowCol, glowAmt, spin = 0) {
   setStreaks(up.clone().negate(), alt * 0.5, alt * 0.2, lt * 0.8, 0.35 + 0.3 * k, glowAmt > 0 ? glowCol : 0xffffff);
   return alt;
 }
-// figure walking on the ground (metres)
-function figure(x, z, lt, face = 0, s = 1) { show(youG); youG.position.set(x, 1.0 * s + 0.05 * Math.abs(Math.sin(lt * 5)), z); youG.rotation.set(0, face, 0.04 * Math.sin(lt * 5)); youG.scale.setScalar(s); }
-
+// limp, slowly flailing body in free fall (pose around the origin; caller then moves/scales the root)
+function floatPose(t) { const a = Math.sin(t * 0.9), b = Math.sin(t * 0.7 + 1);
+  ASTRO.pose({ pelvisPos: V3(0, 0, 0), yaw: 0, lean: 0.25, feet: { [-1]: { p: V3(-0.17, -0.9, 0.12 + 0.05 * a), pitch: -0.4 }, [1]: { p: V3(0.2, -0.86, -0.05 - 0.05 * a), pitch: -0.5 } },
+    arms: { [-1]: { fwd: 0.5 + 0.2 * b, out: 0.95, elbow: 0.7 }, [1]: { fwd: 0.1 - 0.2 * b, out: 1.05, elbow: 0.5 } } }); }
 function render(t) {
   let i = 0; for (let j = 0; j < SH.length; j++) if (t >= SH[j].s) i = j;
   const S = SH[i], lt = t - S.s, dur = S.e - S.s, k = clamp(lt / dur), M = S.marks || []; reset();
   const on = (at, f = 3) => clamp((t - at) * f);
-  sun.uniforms.time.value = t * 2; xsU.t.value = t; granU.t.value = t; earth.uniforms.time.value = t;
+  sun.uniforms.time.value = t; GIANT.uniforms.time.value = t; xsU.t.value = t; granU.t.value = t; granU.spot.value = 0; earth.uniforms.time.value = t;
   bh.userData.disk.material.uniforms.t.value = t; bh.userData.arc.material.uniforms.t.value = t;
   switch (S.shot) {
     // ------------------------------------------------ HOOK
     case "hook_fall": dive(JUP, lt, dur, k, 1.2, 0.08, 0xff8a3a, 0.35 * k, 0.6 + t * 0.01); setSunDir(V3(0.4, 0.8, 0.3)); w.ambient.intensity = 0.15; break;
     case "hook_ground": {                           // a rocky surface rushing up, then impact
-      const y = loglerp(2600, 2.2, Math.min(1, easeIn(clamp(k * 1.35)))); groundView("mer", "mer", V3(0, y, 0), V3(0, y * 0.2, -Math.max(30, y * 1.3)), 30, 25, 60); GROUND.mer.scale.set(Math.max(1, y / 1000), 1, Math.max(1, y / 1000));
+      const y = loglerp(2600, 2.2, Math.min(1, easeIn(clamp(k * 1.35)))); groundView("mer", "mer", V3(0, y, 0), V3(0, y * 0.2, -Math.max(30, y * 1.3)), 30, 25, 60); 
       setStreaks(V3(0, -1, 0), Math.max(5, y * 0.4), Math.max(2, y * 0.15), lt, 0.4 * (1 - clamp((k - 0.72) * 6)));
       if (k > 0.74) { show(flash3); flash3.position.copy(w.cam.position).add(V3(0, -1, -3)); flash3.scale.setScalar(30); flash3.material.opacity = Math.exp(-(k - 0.74) * 12); }
       break; }
-    case "hook_venus": groundView("ven", "ven", V3(0, 1.7, 0), V3(Math.sin(lt * 0.05) * 20, 0.5, -60), 20, 30, 55); show(venera); venera.position.set(4, -0.1, -14); venera.rotation.y = 0.5; break;
-    case "hook_mars": groundView("mar", "mar", V3(lerp(-2, 1, ease(k)), 1.7, 0), V3(0, 1.2, -50), 210, 22, 50); figure(0, -7, 0, Math.PI, 1); youG.position.y = 1.0; break;
+    case "hook_venus": { groundView("ven", "ven", V3(lerp(0.7, -0.3, ease(k)), 1.2, 0), V3(2.6, 0.5, -7.5), 20, 30, 50); seatVenera("ven", 2.6, -7.5, 0.5); shadowBox(V3(2.6, 0, -7.5), 6); break; }
+    case "hook_mars": { groundView("mar", "mar", V3(lerp(-0.8, 0.4, ease(k)), 1.5, 0.5), V3(0.6, 1.2, -5.5), 210, 22, 45); seatLander(LANDER_M, "mar", 7.5, -17, 0.6);
+      show(youG); standPose(ASTRO, GROUND.mar.h, 0, -5.5, 0.15, t); shadowBox(V3(3, 0, -10), 14); break; }
     case "hook_sun": show(sun.mesh); w.sunSprite.visible = false; sun.mesh.scale.setScalar(1); setSpots(1); look(V3(0, 0, lerp(3.4, 2.6, ease(k))), V3(-0.35, 0, 0), 40);
-      show(youG); youG.scale.setScalar(0.03); youG.position.set(0.55, 0.12, 1.4); youG.rotation.set(0.4, t * 0.6, 0.3); break;
+      show(youG); floatPose(t); youG.scale.setScalar(0.03); youG.position.set(0.55, 0.12, 1.4); youG.rotation.set(0.4, t * 0.6, 0.3); setEnv(ENV.space); break;
     case "lineup": case "lineup2": case "lineup_deaths": case "verdict": {
       const sel = S.shot === "verdict"; w.sunSprite.visible = false; setSunDir(V3(0.35, 0.3, 1));
       const xs4 = [-5.2, -1.8, 1.6, 6.6], sc = [0.55, 1.1, 0.75, 2.6]; const P4 = [MER, VEN, MAR, sun.mesh];
@@ -367,16 +356,21 @@ function render(t) {
       setSunDir(V3(-0.3, 0.3, 1));
       label(labs[0], V3(-0.25, 0.1, 0), on(S.s + 0.4), 0, "IRON CORE"); label(labs[1], V3(0.92, 0.55, 0), on(S.s + 1.0), 0, "THIN ROCKY CRUST", 120); labs[1].style.color = "#cfd8e0";
       label(labs[2], V3(0, -1.05, 0), on(S.s + dur * 0.55), -40, "SHRINKING · CLIFFS HUNDREDS OF km LONG"); labs[2].style.color = "#ff8c3c"; break; }
-    case "mer_day": groundView("mer", "mer", V3(0, 1.7, 0), V3(-10, 2, -40), -30, 55, 52); w.sunSprite.visible = false;
-      labAt(labs[0], W * 0.27, H * 0.62, on(S.s + 0.5), "GROUND: 430°C"); labs[0].style.color = "#ff8c3c"; break;
-    case "mer_night": groundView("mer", "mer", V3(0, 1.7, 0), V3(10, 3, -40), 180, -40, 52); w.ambient.intensity = 1.5; w.ambient.color.set(0x4a5a80);
-      labAt(labs[0], W * 0.27, H * 0.62, on(S.s + 0.5), "GROUND: −180°C"); labs[0].style.color = "#9fd8ff"; break;
+    case "mer_day": { groundView("mer", "mer", V3(0, 1.6, 0), V3(-6, 3.5, -24), -30, 55, 52); w.sunSprite.visible = false;
+      const td = 3.4; const hg = lt < td ? 22 * Math.pow(1 - lt / td, 1.7) : 0; seatLander(LANDER, "mer", -6, -24, 0.3, hg); const eng = lt < td + 0.25 ? 1 : 0;
+      LANDER.userData.glow.material.opacity = 0.7 * eng; LANDER.userData.plume.material.opacity = 0.012 * eng; DUST.mat.uniforms.col.value.set(0xb0a89c); DUST.mat.uniforms.lit.value = 2.4;
+      DUST.update(t, { cx: -6, cz: -24, H: GROUND.mer.h, mode: "vacuum", t0: S.s + td - 2.0, t1: S.s + td + 0.2, rMax: 70, g: 3.7, opacity: 0.9 }); shadowBox(V3(-6, 0, -24), 16);
+      labAt(labs[0], W * 0.27, H * 0.62, on(S.s + td + 0.6), "GROUND: 430°C"); labs[0].style.color = "#ff8c3c"; break; }
+    case "mer_night": { groundView("mer", "mer", V3(1.5, 1.6, 2), V3(-4, 2.0, -20), 180, -40, 50); w.ambient.intensity = 0.7; w.ambient.color.set(0x52628a);
+      seatLander(LANDER, "mer", -6, -24, 0.3); show(youG); standPose(ASTRO, GROUND.mer.h, -2.2, -14, 0.6, t); RIM.intensity = 0.6; RIM.color.set(0x8aa0d0); RIM.position.set(-0.3, 0.5, -1);
+      labAt(labs[0], W * 0.27, H * 0.62, on(S.s + 0.5), "GROUND: −180°C"); labs[0].style.color = "#9fd8ff"; break; }
     case "mer_term": case "mer_term2": { hero(MER, V3(0.1, 0.15, 1), lerp(3.4, 3.1, ease(k)), W * 0.5, H * 0.5, 2.0, V3(1, 0.05, 0.06)); w.ambient.intensity = 0.02;
       label(labs[0], V3(0.55, 0.1, 0.83), on(S.s + 0.4), 0, "DAY"); labs[0].style.color = "#ff8c3c"; label(labs[1], V3(-0.55, 0.1, 0.83), on(S.s + 0.6), 0, "NIGHT"); labs[1].style.color = "#9fd8ff";
       break; }
     case "mer_walk": case "mer_walk2": { const tw = S.shot === "mer_walk";
-      groundView("mer", "mertw", V3(lerp(-3, -1, ease(k)), 1.9, 6), V3(0, 1.2, -30), 0, -1.2, 48); w.sunLight.intensity = 0.0; w.ambient.intensity = 1.6; w.ambient.color.set(0x8a7060);
-      skyU.glowS.value = 0.6; figure(0, -4 - lt * 0.9, lt, Math.PI, 1);
+      const tt = t - SH.find((x) => x.shot === "mer_walk").s; const az = -8 + tt * 1.0;
+      groundView("mer", "mertw", V3(1.3 - tt * 0.05, 1.45, az + 6.2), V3(0, 1.0, az - 3), 0, -1.2, 46); w.sunLight.intensity = 0.0; w.ambient.intensity = 0.9; w.ambient.color.set(0x8a7464);
+      skyU.glowS.value = 0.6; RIM.intensity = 2.2; RIM.color.set(0xffc890); RIM.position.set(0, 0.12, -1); show(youG); walkPose(ASTRO, GROUND.mer.h, 0, -8, 0, 1.0, tt, { cadence: 0.72 });
       if (tw) labAt(labs[0], W * 0.5, H * 0.36, on(S.s + 1.0), "THE DAWN LINE MOVES ≈ 3.5 km/h");
       break; }
     case "mer_ice": { hero(MER, V3(0.05, 0.95, 0.3), lerp(2.7, 2.4, ease(k)), W * 0.5, H * 0.5, 0.4, V3(1, -0.05, 0.1)); w.ambient.intensity = 0.04;
@@ -408,10 +402,13 @@ function render(t) {
     case "ven_deep": case "ven_deep2": { const d = S.shot === "ven_deep" ? k : 1;
       cloudDive(t, 400 + lt * (S.shot === "ven_deep" ? 30 : 4), [lerp(0.8, 0.55, d), lerp(0.5, 0.25, d), lerp(0.2, 0.06, d)], lerp(0.8, 0.45, d), 0.05);
       setStreaks(V3(0, -1, 0), 60, S.shot === "ven_deep" ? 6 : 1.5, lt * (S.shot === "ven_deep" ? 0.6 : 0.1), 0.25, 0xffb070); break; }
-    case "ven_surface": case "ven_press": case "ven_volc": { const v = S.shot === "ven_volc";
-      groundView("ven", "ven", V3(0, v ? 6 : 1.7, 0), v ? V3(80, 300, -3800) : V3(-10, 0.2, -40), 20, 30, v ? 45 : 55);
+    case "ven_surface": { const td = 3.0; const yy = lt < td ? 1.6 + 26 * Math.pow(1 - lt / td, 1.6) : 1.6 - 0.1 * Math.exp(-(lt - td) * 5) * Math.sin((lt - td) * 12);
+      groundView("ven", "ven", V3(0, yy, 0), V3(-8, -0.6 + yy * 0.25, -30), 20, 30, 58); DUST.mat.uniforms.col.value.set(0x6a4a34); DUST.mat.uniforms.lit.value = 1.0;
+      DUST.update(t, { cx: 0, cz: -0.5, H: GROUND.ven.h, mode: "air", t0: S.s + td - 0.15, t1: S.s + td + 0.1, strength: 0.3, opacity: 0.22 }); break; }
+    case "ven_press": case "ven_volc": { const v = S.shot === "ven_volc";
+      groundView("ven", "ven", V3(lerp(0, -0.8, k), v ? 6 : 1.6, 0), v ? V3(80, 300, -3800) : V3(-10, 0.2, -40), 20, 30, v ? 45 : 55);
       break; }
-    case "ven_venera": case "ven_venera2": { groundView("ven", "ven", V3(lerp(9, 7, ease(k)), 3, 9), V3(0, 1, 0), 20, 30, 45); show(venera); venera.position.set(0, -0.05, 0); venera.rotation.y = 0.3;
+    case "ven_venera": case "ven_venera2": { groundView("ven", "ven", V3(lerp(4.4, 3.6, ease(k)), 1.35, lerp(4.0, 4.4, ease(k))), V3(0, 0.95, 0), 20, 30, 45); seatVenera("ven", 0, 0, 0.3); shadowBox(V3(0, 0, 0), 5);
       if (S.shot === "ven_venera2") { const m = Math.min(127, Math.round(127 * ease(clamp((lt - 0.4) / (dur * 0.6))))); labAt(labs[0], W * 0.5, H * 0.72, 1, `CONTACT: ${m} min`); labs[0].style.fontSize = "56px";
         labAt(labs[1], W * 0.5, H * 0.79, 1, "DESIGNED FOR 32 min"); labs[1].style.color = "#cfd8e0"; }
       break; }
@@ -429,7 +426,7 @@ function render(t) {
     // ------------------------------------------------ MARS
     case "mar_space": case "mar_space2": hero(MAR, V3(-0.3, 0.2, 1), lerp(3.6, 3.1, easeOut(k)), W * (S.shot === "mar_space" ? 0.62 : 0.4), H * 0.5, 3.6 + t * 0.03, V3(0.5, 0.25, 1)); break;
     case "mar_entry": case "mar_fall": { const a0 = S.shot === "mar_entry" ? [1.4, 0.35] : [0.35, 0.05]; dive(MAR, lt, dur, k, a0[0], a0[1], 0xff7a30, S.shot === "mar_fall" ? 0.7 : 0.15 * k, 3.8); setSunDir(V3(0.5, 0.8, 0.3)); w.ambient.intensity = 0.15; break; }
-    case "mar_fall2": { const y = loglerp(9000, 600, k); groundView("mar", "mar", V3(0, y, 0), V3(0, 0, -y * 0.6), 120, 30, 70); const f = Math.max(1, y / 800); GROUND.mar.scale.set(f, 1, f); w.scene.fog.near = y * 1.6; w.scene.fog.far = y * 30; setStreaks(V3(0, -1, 0), y * 0.3, y * 0.08, lt * 1.5, 0.35); break; }
+    case "mar_fall2": { const y = loglerp(9000, 600, k); groundView("mar", "mar", V3(0, y, 0), V3(0, 0, -y * 0.6), 120, 30, 70); w.scene.fog.near = y * 1.6; w.scene.fog.far = y * 30; setStreaks(V3(0, -1, 0), y * 0.3, y * 0.08, lt * 1.5, 0.35); break; }
     case "mar_rover": { show(MAR, capsule, plasma); atmoOf(MAR).visible = false; MAR.scale.setScalar(3000); MAR.position.set(0, -3050, 0); MAR.rotation.set(Math.PI / 2, 0, 0.6); setSunDir(V3(0.4, 0.8, 0.4));
       capsule.position.set(0, 0, 0); capsule.rotation.set(0.35, 0, 0.1 * Math.sin(t * 3)); plasma.position.set(0, -1.6, 0.3); plasma.scale.setScalar(9 + Math.sin(t * 20)); plasma.material.opacity = 0.9;
       look(V3(9, 3, 11), V3(0, -0.5, 0), 40); setStreaks(V3(0, -1, 0.2), 20, 6, lt * 1.6, 0.45, 0xffa060);
@@ -438,13 +435,24 @@ function render(t) {
       capsule.position.set(0, 0, 0); capsule.rotation.set(0.1 * Math.sin(t * 1.5), 0, 0.08 * Math.sin(t * 2)); chute.position.set(0, 1, 0); chute.rotation.z = 0.05 * Math.sin(t * 1.5);
       look(V3(28, 8, 40), V3(0, 10, 0), 50); w.setBg(skyScene); skyU.zen.value.setRGB(0.3, 0.2, 0.16); skyU.hor.value.setRGB(0.75, 0.52, 0.36); skyU.sunS.value = 0.0012; skyU.glowS.value = 0.2; skyU.stars.value = 0; skyU.sunD.value.set(0.4, 0.8, 0.4); w.sunSprite.visible = false;
       const st = ["HEAT SHIELD ✓", "PARACHUTE ✓", "ROCKETS ✓", "SKY CRANE ✓"]; st.forEach((s, j) => labAt(labs[j], W * 0.16, H * (0.34 + j * 0.08), on(S.s + 0.4 + j * dur * 0.2), s)); break; }
-    case "mar_stand": case "mar_boil": case "mar_boil2": case "mar_jump": {
-      groundView("mar", "mar", V3(lerp(-4, -3, ease(k)), 1.7, 5), V3(0, 1.4, -20), 230, 25, 50);
-      if (S.shot === "mar_jump") { const ph = (lt * 0.55) % 1; figure(0, -6, 0, Math.PI, 1); youG.position.y = 1.0 + 4.0 * Math.sin(Math.PI * ph);
-        labAt(labs[0], W * 0.24, H * 0.42, on(S.s + 0.8), "EARTH JUMP: 0.5 m"); labAt(labs[1], W * 0.24, H * 0.5, on(S.s + 1.3), "MARS JUMP: ≈1.3 m"); labs[1].style.color = "#ffd60a"; labs[0].style.color = "#cfd8e0"; }
-      else { figure(0, -6, lt, Math.PI, 1); youG.position.y = 1.0; }
-      if (S.shot !== "mar_jump" && S.shot !== "mar_stand") { labAt(labs[0], W * 0.5, H * 0.3, on(S.s + 0.5), "≈0.6 kPa · BELOW THE ARMSTRONG LIMIT"); labs[0].style.color = "#ff5a3c"; labs[0].style.fontSize = "30px"; }
+    case "mar_stand": { groundView("mar", "mar", V3(-1.6, 1.55, -0.8), V3(1.2, 1.1, -9), 230, 25, 48); seatLander(LANDER_M, "mar", 7.5, -17, 0.6);
+      show(youG); walkPose(ASTRO, GROUND.mar.h, 1.5, -11.2, 0, 0.9, lt + 0.3, { cadence: 0.8 }); shadowBox(V3(3, 0, -11), 13); break; }
+    case "mar_boil": case "mar_boil2": { const b2 = S.shot === "mar_boil2"; const zz = lerp(-2.6, -3.3, ease(k));
+      groundView("mar", "mar", V3(-0.9, 1.6, b2 ? -2.6 : zz), V3(0.3, 1.35, -6), 230, 25, 44); seatLander(LANDER_M, "mar", 7.5, -17, 0.6); show(youG);
+      if (b2) collapsePose(ASTRO, GROUND.mar.h, 0, -6, 0.25, t, clamp((lt - 0.25) / 2.0));
+      else { const tr = 0.012 * clamp(lt / dur) * Math.sin(t * 23); standPose(ASTRO, GROUND.mar.h, 0, -6, 0.25, t); const hp = ASTRO.headPos(), rt = V3(Math.cos(0.25), 0, -Math.sin(0.25)), fw = V3(Math.sin(0.25), 0, Math.cos(0.25));
+        const lift = ease(clamp((lt - 0.6) / 1.2)); const hand = (sg) => { const rest = hp.clone().add(V3(0, -0.75, 0)).addScaledVector(rt, sg * 0.3).addScaledVector(fw, 0.12); const at = hp.clone().addScaledVector(rt, sg * 0.13).addScaledVector(fw, 0.2).add(V3(0, -0.2 + tr * sg, 0)); return rest.lerp(at, lift); };
+        standPose(ASTRO, GROUND.mar.h, 0, -6, 0.25, t, { arms: { [-1]: { hand: hand(-1) }, [1]: { hand: hand(1) } } }); }
+      shadowBox(V3(0, 0, -6), 5);
+      if (!b2) { labAt(labs[0], W * 0.5, H * 0.3, on(S.s + 0.5), "≈0.6 kPa · BELOW THE ARMSTRONG LIMIT"); labs[0].style.color = "#ff5a3c"; labs[0].style.fontSize = "30px"; }
       break; }
+    case "mar_jump": { groundView("mar", "mar", V3(2.6, 1.3, 0.2), V3(-0.3, 1.7, -6), 230, 25, 46); show(youG);
+      const j2 = lt > 3.7; const jt = j2 ? lt - 3.7 : lt - 0.3; const J = jt < 0 ? null : jumpPose(ASTRO, GROUND.mar.h, 0, -6, 0.45, jt);
+      if (!J) standPose(ASTRO, GROUND.mar.h, 0, -6, 0.45, t);
+      const T0 = S.s + 0.3, T1 = S.s + 3.7; PUFF.mat.uniforms.col.value.set(0x9a6a48);
+      PUFF.update(t, { H: GROUND.mar.h, mode: "puff", g: 3.71, opacity: 0.55, events: [{ cx: 0, cz: -6, t0: T0 + 0.6, t1: T0 + 0.68 }, { cx: 0, cz: -6, t0: T0 + 2.29, t1: T0 + 2.36, strength: 1.4 }, { cx: 0, cz: -6, t0: T1 + 0.6, t1: T1 + 0.68 }, { cx: 0, cz: -6, t0: T1 + 2.29, t1: T1 + 2.36, strength: 1.4 }] });
+      shadowBox(V3(0, 0, -6), 5);
+      labAt(labs[0], W * 0.24, H * 0.42, on(S.s + 0.8), "EARTH JUMP: 0.5 m"); labAt(labs[1], W * 0.24, H * 0.5, on(S.s + 1.3), "MARS JUMP: ≈1.3 m"); labs[1].style.color = "#ffd60a"; labs[0].style.color = "#cfd8e0"; break; }
     case "mar_olympus": case "mar_valles": case "mar_lake": case "mar_storm": {
       const sp = { mar_olympus: 0.6, mar_valles: 0, mar_lake: Math.PI + 0.3, mar_storm: 0 }[S.shot];
       const tgt = { mar_olympus: [ll(18.65, -133.8, sp), "OLYMPUS MONS"], mar_valles: [ll(-8, -70, sp), "VALLES MARINERIS"], mar_lake: [ll(18.4, 77.5, sp), "JEZERO CRATER"], mar_storm: [V3(0, 0, 1), ""] }[S.shot];
@@ -454,7 +462,8 @@ function render(t) {
       else { label(labs[0], tgt[0], on(S.s + 0.4), 0, "◯"); labs[0].style.fontSize = "120px"; labs[0].style.color = "rgba(255,214,10,.9)"; label(labs[1], tgt[0], on(S.s + 0.8), 110, tgt[1]); }
       if (S.shot === "mar_valles") { label(labs[0], tgt[0], 0, 0); labAt(labs[2], W * 0.5, H * 0.27, on(S.s + 1.0), "AS LONG AS THE UNITED STATES IS WIDE"); labs[2].style.fontSize = "30px"; labs[2].style.color = "#cfd8e0"; }
       break; }
-    case "mar_sunset": groundView("mar", "marset", V3(0, 1.7, 0), V3(0, 2.2, -40), 10, lerp(2.5, 0.5, k), 50); w.sunLight.intensity = 0.5; w.ambient.intensity = 0.9; w.ambient.color.set(0x5a6a88); skyU.sunS.value = 0.002; break;
+    case "mar_sunset": { groundView("mar", "marset", V3(0, 1.6, 0), V3(0, 2.0, -40), 10, lerp(2.5, 0.5, k), 50); w.sunLight.intensity = 0.5; w.ambient.intensity = 0.6; w.ambient.color.set(0x5a6a88); skyU.sunS.value = 0.002;
+      show(youG); standPose(ASTRO, GROUND.mar.h, 1.2, -6, Math.PI + 0.1, t); seatLander(LANDER_M, "mar", -9, -30, 0.2); RIM.intensity = 1.2; RIM.color.set(0x9ab8ff); RIM.position.set(0.25, 0.05, -1); break; }
     case "mar_life": case "mar_life2": { show(lifeRock); lifeRock.position.set(0, 0, 0); lifeRock.rotation.set(0.2, 0.4 + t * 0.03, 0); setSunDir(V3(0.4, 0.6, 0.8)); w.ambient.intensity = 0.3; w.ambient.color.set(0xa07050);
       w.setBg(skyScene); skyU.zen.value.setRGB(0.3, 0.2, 0.15); skyU.hor.value.setRGB(0.55, 0.38, 0.27); skyU.sunS.value = 0; skyU.glowS.value = 0.2; skyU.stars.value = 0; w.sunSprite.visible = false;
       look(V3(0, 0.25, lerp(3.4, 2.9, ease(k))), V3(0, 0.05, 0), 40);
@@ -490,16 +499,19 @@ function render(t) {
       look(V3(0, 0.3, d), V3(0, 0.95, 0), 60); sun.corona.scale.setScalar(5.5); setStreaks(V3(0, -0.3, -1), 0.6, 0.2, lt * 0.6, 0.3, 0xffc890); break; }
     case "sun_surface": { show(gran); granU.heat.value = 0.72; const y = loglerp(30000, 2500, ease(k)); look(V3(0, y, y * 0.6), V3(0, 0, -y * 0.2), 60); setStreaks(V3(0, -1, -0.2), y * 0.3, y * 0.08, lt * 1.4, 0.4, 0xffd0a0); break; }
     case "sun_granule": { show(gran); granU.heat.value = 0.72; look(V3(0, 9000, 6000), V3(0, 0, -1000), 55); label(labs[0], V3(0, 0, 0), on(S.s + 0.8), 0, "≈ 1,500 km"); break; }
-    case "sun_spots": { show(sun.mesh); w.sunSprite.visible = false; setSpots(1.6); look(V3(0.6, 0.5, 2.0), V3(0.25, 0.15, 0), 40); show(earth.group); earth.group.position.copy(w.unproj(W * 0.74, H * 0.56, 1.2)); earth.group.scale.setScalar(0.0092);
-      setSunDir(V3(-1, 0.2, 0.4)); w.ambient.intensity = 0.3; label(labs[0], earth.group.position, 1, 30, "EARTH · TO SCALE"); labs[0].style.fontSize = "26px"; earth.group.visible = lt > 0.8; labs[0].style.opacity = on(S.s + 1.0) * (lt > 0.8 ? 1 : 0); break; }
+    case "sun_spots": { show(gran); granU.heat.value = 0.72; granU.spot.value = 1; const d = lerp(52000, 46000, ease(k)); look(V3(-3000, d, d * 0.3), V3(5000, 0, -1500), 50);
+      show(earth.group); earth.group.position.set(19000, 8000, 3000); earth.group.scale.setScalar(6371); earth.spin(t * 0.1); setSunDir(V3(-0.6, 0.5, 0.6)); w.ambient.intensity = 0.1;
+      earth.group.visible = lt > 0.8; label(labs[0], earth.group.position.clone().add(V3(0, -7500, 0)), on(S.s + 1.0) * (lt > 0.8 ? 1 : 0), -10, "EARTH · TO SCALE"); labs[0].style.fontSize = "26px"; break; }
     case "sun_core": case "sun_core2": { show(xs); xsU.mode.value = 0; xs.position.set(0, 0, 0); look(V3(0, 0, lerp(3.5, 3.2, ease(k))), V3(S.shot === "sun_core" ? 0.2 : 0.0, -0.08, 0), 40);
       if (S.shot === "sun_core") { label(labs[0], V3(0, 0, 0), on(S.s + 0.3), 0, "CORE"); labs[0].style.color = "#0b0d1a"; label(labs[1], V3(0.34, 0.34, 0), on(S.s + 0.8), 0, "RADIATIVE"); labs[1].style.color = "#4a2a00"; labs[1].style.fontSize = "26px"; label(labs[2], V3(-0.6, 0.6, 0), on(S.s + 1.2), 0, "CONVECTIVE"); labs[2].style.color = "#fff3d0"; labs[2].style.fontSize = "24px"; }
       else { photon.visible = true; photon.reveal(ease(clamp((lt - 0.3) / (dur - 0.8)))); labAt(labs[0], W * 0.77, H * 0.5, on(S.s + 0.5), "ONE PHOTON'S PATH (ILLUSTRATION)"); labs[0].style.fontSize = "28px"; labs[0].style.color = "#ffffff"; }
       break; }
-    case "sun_future": { const f = ease(clamp((lt - 0.4) / (dur - 0.8))); show(orb, giant, giantGlow); oDots.you.visible = false; w.sunSprite.visible = false;
-      giant.scale.setScalar(lerp(1.6, 22, f)); giant.material.color.setRGB(1, lerp(0.85, 0.42, f), lerp(0.55, 0.22, f)); giantGlow.scale.setScalar(lerp(6, 60, f));
-      oDots.mer.position.set(-ORB.mer * 0.7, 0, -ORB.mer * 0.7); oDots.ven.position.set(-ORB.ven * 0.7, 0, ORB.ven * 0.7); oDots.ear.position.set(ORB.ear, 0, 0); oDots.mer.visible = f < 0.38; oDots.ven.visible = f < 0.75;
-      look(V3(0, 52, 30), V3(0, 0, 0), 46); label(labs[0], oDots.ear.position, 1, 30, "EARTH?"); labs[0].style.color = "#9fd8ff"; labAt(labs[1], W * 0.5, H * 0.27, on(S.s + 0.5), "IN ≈ 5 BILLION YEARS"); labs[1].style.fontSize = "30px"; break; }
+    case "sun_future": { const f = ease(clamp((lt - 0.4) / (dur - 0.8))); show(orb, giant); oDots.you.visible = false; w.sunSprite.visible = false;
+      const R = lerp(1.6, 23.5, Math.pow(f, 1.25)); giant.scale.setScalar(R); GIANT.uniforms.hot.value = 1 - clamp(f * 2.5);
+      const pa = (r, a0) => { const a = a0 + t * 0.6 / Math.pow(r, 1.5) * 10; return V3(Math.cos(a) * r, 0, Math.sin(a) * r); };
+      oDots.mer.position.copy(pa(ORB.mer, 3.9)); oDots.ven.position.copy(pa(ORB.ven, 2.3)); oDots.ear.position.copy(pa(ORB.ear, 0.05)); oDots.mer.visible = R < ORB.mer; oDots.ven.visible = R < ORB.ven;
+      for (const [kk, rr] of [["mer", ORB.mer], ["ven", ORB.ven]]) { const fe = (R - rr) / 2.0; if (fe > 0 && fe < 1) { show(flash3); flash3.material.color.set(0xffd0a0); flash3.position.copy(oDots[kk].position).add(V3(0, 1, 0)); flash3.scale.setScalar(8 * (1 - fe)); flash3.material.opacity = 1 - fe; } }
+      look(V3(0, lerp(52, 58, f), lerp(30, 33, f)), V3(0, 0, 0), 46); label(labs[0], oDots.ear.position, 1, 30, "EARTH?"); labs[0].style.color = "#9fd8ff"; labAt(labs[1], W * 0.5, H * 0.27, on(S.s + 0.5), "IN ≈ 5 BILLION YEARS"); labs[1].style.fontSize = "30px"; break; }
     // ------------------------------------------------ OUTRO
     case "earth_end": case "earth_end2": { show(earth.group); earth.spin(2.4 + t * 0.03); setSunDir(V3(0.6, 0.25, 0.8)); w.ambient.intensity = 0.05;
       const d = S.shot === "earth_end" ? lerp(3.3, 2.9, ease(k)) : lerp(2.9, 3.8, ease(k)); frame(V3(0, 0, 0), V3(-0.25, 0.15, 1), d, W * 0.5, H * 0.5); break; }

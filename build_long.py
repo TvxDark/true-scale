@@ -194,6 +194,7 @@ def build(skip_music=False):
         shutil.copy(f"{ROOT}/hf3_9_fall_into_jupiter/assets/tex/{f}", f"{PROJ}/assets/tex/{f}")
     shutil.copy(f"{SRC1}/assets/lib/three.module.min.js", f"{PROJ}/assets/lib/")
     shutil.copy(f"{ROOT}/lib3d/space_wide.js", f"{PROJ}/assets/lib/space.js")
+    for f in ("surface.js", "astro.js", "landers.js", "sun.js"): shutil.copy(f"{ROOT}/lib3d/{f}", f"{PROJ}/assets/lib/{f}")   # realism libraries (never copy lib3d/space.js: it is the portrait version)
     shutil.copy(f"{ROOT}/scenes3d/{P_.SCENE}.js", f"{PROJ}/assets/scene.js")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{TD}/voice.wav", "-af", "loudnorm=I=-14.5:TP=-1.5:LRA=11", "-ar", "48000", f"{PROJ}/assets/voice.wav"], check=True)
     for f in ("whoosh.mp3", "whoosh-cinematic.mp3", "riser.mp3", "impact-bass-1.mp3", "impact-bass-2.mp3", "sparkle.mp3", "whoosh-short.mp3"): shutil.copy(f"{B.SFX}/{f}", f"{PROJ}/assets/sfx/{f}")

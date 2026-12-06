@@ -71,6 +71,7 @@ const bhMat = new THREE.ShaderMaterial({ uniforms: bhU, depthTest: false, depthW
       }
       col *= fade;
       col = 1.0 - exp(-col * exposure);
+      float lu = dot(col, vec3(0.299, 0.587, 0.114)); col = clamp(mix(vec3(lu), col, 1.6), 0.0, 1.0);   // tone mapping washes the disc to beige: restore its colour
       gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
     }` });
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -240,7 +241,7 @@ function youAt(pos, s = 1, rot = [0.3, 0.6, 0.2], key = 1.2) { show(you); you.po
 function render(t) {
   let i = 0; for (let j = 0; j < SH.length; j++) if (t >= SH[j].s) i = j;
   const S = SH[i], lt = t - S.s, dur = S.e - S.s, k = clamp(lt / dur); reset();
-  const on = (at, f = 3) => clamp((t - at) * f); bhU.time.value = t;
+  const on = (at, f = 3) => clamp((t - at) * f); bhU.time.value = 8 + lt;   // shot-local: absolute time winds the disc pattern into fine, aliasing stripes late in the video
   switch (S.shot) {
     // ------------------------------------------------ HOOK
     case "hook_stars": { w.sky.material.color.setRGB(0.3, 0.3, 0.33); look(V3(0, 0, 10), V3(0, 0, -50), 50);

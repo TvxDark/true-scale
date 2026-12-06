@@ -14,28 +14,33 @@ w.T.milkyway.generateMipmaps = false; w.T.milkyway.minFilter = THREE.LinearFilte
 // ================================================================ ray-traced black hole (fullscreen pass, rendered at reduced resolution)
 const bhU = { camPos: { value: V3(0, 0, 30) }, basis: { value: new THREE.Matrix3() }, tanH: { value: Math.tan(THREE.MathUtils.degToRad(20)) }, aspect: { value: W / H },
   disk: { value: 1 }, diskB: { value: 1 }, rIn: { value: 3 }, rOut: { value: 14 }, time: { value: 0 }, bg: { value: w.T.milkyway }, bgB: { value: 0.55 }, stars: { value: 1 },
-  inside: { value: 0 }, inR: { value: 0.6 }, tint: { value: new THREE.Vector3(1, 1, 1) }, flare: { value: 0 }, fade: { value: 1 }, swirl: { value: 1 }, exposure: { value: 1.25 } };
+  inside: { value: 0 }, inR: { value: 0.6 }, tint: { value: new THREE.Vector3(1, 1, 1) }, flare: { value: 0 }, fade: { value: 1 }, swirl: { value: 1 }, exposure: { value: 1.25 }, pixAng: { value: 0.0005 } };
 const bhMat = new THREE.ShaderMaterial({ uniforms: bhU, depthTest: false, depthWrite: false,
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `precision highp float; varying vec2 vUv;
-    uniform vec3 camPos, tint; uniform mat3 basis; uniform float tanH, aspect, disk, diskB, rIn, rOut, time, bgB, stars, inside, inR, flare, fade, swirl, exposure; uniform sampler2D bg;
+    uniform vec3 camPos, tint; uniform mat3 basis; uniform float tanH, aspect, disk, diskB, rIn, rOut, time, bgB, stars, inside, inR, flare, fade, swirl, exposure, pixAng; uniform sampler2D bg;
     float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
     float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y), mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
-    vec3 sky(vec3 d){
+    vec3 sky(vec3 d, float fp){
       float u = atan(d.z, d.x) / 6.2831853 + 0.5, v = acos(clamp(d.y, -1.0, 1.0)) / 3.14159265;
       vec3 c = textureLod(bg, vec2(u, 1.0 - v), 0.0).rgb * bgB;
       vec3 q = d * 420.0; vec3 cell = floor(q); float s = h31(cell);
-      if (s > 0.9965) { vec3 fp = fract(q) - 0.5; float b = exp(-dot(fp, fp) * 40.0) * (0.6 + 3.0 * (s - 0.9965) / 0.0035);
+      if (s > 0.9965) { vec3 fq = fract(q) - 0.5; float sg = max(0.0125, pow(0.75 * fp * 420.0, 2.0)); float b = exp(-dot(fq, fq) * 0.5 / sg) * (0.0125 / sg) * (0.6 + 3.0 * (s - 0.9965) / 0.0035);
         c += b * mix(vec3(0.65, 0.78, 1.0), vec3(1.0, 0.85, 0.65), h31(cell + 3.1)) * stars; }
       return c;
     }
-    vec4 diskCol(vec3 q, vec3 vr){
+    vec4 diskCol(vec3 q, vec3 vr, float fw){
       float r = length(q.xz); float x = (r - rIn) / (rOut - rIn);
       float ang = atan(q.z, q.x); float om = sqrt(0.5 / (r * r * r));
-      float a2 = ang + om * time * 6.0 * swirl; float lr = log(r);
-      float st = 0.55 + 0.25 * sin(3.0 * a2 + 11.0 * lr) + 0.2 * sin(7.0 * a2 - 17.0 * lr + 1.3) + 0.15 * sin(13.0 * a2 + 29.0 * lr);
-      st *= 0.75 + 0.5 * vn(vec2(lr * 14.0, 0.0) + vec2(0.0, a2 * 0.0));
+      float a2 = ang + om * time * 2.4 * swirl; float lr = log(r);
+      // gas streaks stretched along the orbits (as in NASA Goddard's 2019 visualisation); detail too fine for a pixel fades out
+      float fA = 1.0 - smoothstep(0.2, 0.5, fw * 30.0 / (6.2831 * r)), fB = 1.0 - smoothstep(0.2, 0.5, fw * 63.0 / (6.2831 * r));
+      vec3 P = vec3(cos(a2) * 2.2, sin(a2) * 2.2, lr * 30.0);
+      float gn = 0.5 + fA * 0.6 * (vn3(P) - 0.5) + fB * 0.4 * (vn3(P * vec3(2.0, 2.0, 2.1) + 3.7) - 0.5);
+      float st = (0.62 + 0.8 * gn) * (1.0 + 0.12 * sin(2.0 * a2 + 5.0 * lr));
       float I = pow(rIn / r, 1.6) * smoothstep(0.0, 0.04, x) * (1.0 - smoothstep(0.55, 1.0, x)) * st;
       vec3 vg = sqrt(0.5 / r) * normalize(vec3(-q.z, 0.0, q.x)); vec3 n = -normalize(vr);
       float b2 = dot(vg, vg); float D = sqrt(1.0 - b2) / (1.0 - dot(vg, n)); float g = sqrt(max(0.0, 1.0 - 1.0 / r));
@@ -51,25 +56,25 @@ const bhMat = new THREE.ShaderMaterial({ uniforms: bhU, depthTest: false, depthW
         vec3 ov = normalize(camPos); float ca = dot(dir, ov); float ang = acos(clamp(ca, -1.0, 1.0));
         float m = 1.0 - smoothstep(inR * 0.85, inR, ang);
         vec3 wd = normalize(mix(dir, ov, 0.35 * (1.0 - ang / max(inR, 0.01))));
-        col = sky(wd) * m * (1.6 + 1.5 * (1.0 - ang / max(inR, 0.01))) + vec3(0.06, 0.01, 0.0) * (1.0 - m) * (0.5 + 0.5 * ca);
+        col = sky(wd, pixAng) * m * (1.6 + 1.5 * (1.0 - ang / max(inR, 0.01))) + vec3(0.06, 0.01, 0.0) * (1.0 - m) * (0.5 + 0.5 * ca);
       } else {
         vec3 p = camPos, v = dir; vec3 hv = cross(p, v); float h2 = dot(hv, hv);
-        float alpha = 1.0; bool hit = false; float r0 = length(camPos);
+        float alpha = 1.0; bool hit = false; float r0 = length(camPos); float L = 0.0;
         for (int i = 0; i < 190; i++) {
           float r = length(p);
           if (r > max(r0 + 2.0, 30.0) && dot(p, v) > 0.0) break;
           float dt = clamp(0.07 * (r - 0.6), 0.008, 2.5);
           vec3 a = -1.5 * h2 * p / pow(r, 5.0);
-          vec3 pn = p + v * dt; v += a * dt;
+          vec3 pn = p + v * dt; v += a * dt; L += dt;
           if (disk > 0.0 && p.y * pn.y < 0.0) {
             vec3 q = mix(p, pn, p.y / (p.y - pn.y)); float rq = length(q.xz);
-            if (rq > rIn && rq < rOut) { vec4 dc = diskCol(q, v); col += alpha * dc.rgb * disk; alpha *= 1.0 - dc.a * disk; }
+            if (rq > rIn && rq < rOut) { vec4 dc = diskCol(q, v, pixAng * L / max(abs(normalize(v).y), 0.08)); col += alpha * dc.rgb * disk; alpha *= 1.0 - dc.a * disk; }
           }
           p = pn;
           if (length(p) < 1.0) { hit = true; break; }
           if (alpha < 0.02) break;
         }
-        if (!hit) col += alpha * sky(normalize(v));
+        if (!hit) col += alpha * sky(normalize(v), pixAng);
       }
       col *= fade;
       col = 1.0 - exp(-col * exposure);
@@ -78,12 +83,12 @@ const bhMat = new THREE.ShaderMaterial({ uniforms: bhU, depthTest: false, depthW
     }` });
 const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const bhScene = new THREE.Scene(); bhScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bhMat));
-const RTS = { hi: new THREE.WebGLRenderTarget(960, 540), eht: new THREE.WebGLRenderTarget(150, 84), lo: new THREE.WebGLRenderTarget(640, 360) };
+const RTS = { hi: new THREE.WebGLRenderTarget(2880, 1620), eht: new THREE.WebGLRenderTarget(150, 84), lo: new THREE.WebGLRenderTarget(1920, 1080) };
 Object.values(RTS).forEach((t) => { t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; });
-const blitU = { tex: { value: null }, eht: { value: 0 } };
+const blitU = { tex: { value: null }, eht: { value: 0 }, px: { value: new THREE.Vector2(1 / 1920, 1 / 1080) } };
 const blitScene = new THREE.Scene(); blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: blitU, depthTest: false, depthWrite: false,
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-  fragmentShader: `uniform sampler2D tex; uniform float eht; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb;
+  fragmentShader: `uniform sampler2D tex; uniform float eht; varying vec2 vUv; uniform vec2 px; void main(){ vec3 c = 0.25 * (texture2D(tex, vUv + px * vec2(-0.25, -0.25)).rgb + texture2D(tex, vUv + px * vec2(0.25, -0.25)).rgb + texture2D(tex, vUv + px * vec2(-0.25, 0.25)).rgb + texture2D(tex, vUv + px * vec2(0.25, 0.25)).rgb);
     if (eht > 0.5) { vec3 s = vec3(0.0); for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) s += texture2D(tex, vUv + vec2(float(i), float(j)) * vec2(0.0045, 0.008)).rgb; c = s / 25.0;
       float l = dot(c, vec3(0.3, 0.5, 0.2)); c = mix(vec3(0.0), vec3(1.0, 0.55, 0.12), smoothstep(0.02, 0.5, l)) + vec3(1.0, 0.9, 0.6) * smoothstep(0.5, 0.95, l); }
     gl_FragColor = vec4(c, 1.0); }` })));
@@ -93,7 +98,7 @@ function bhView(camPos, target, fov = 40, opts = {}, up = V3(0, 1, 0)) {
   bhU.camPos.value.copy(camPos); bhU.basis.value.setFromMatrix4(w.cam.matrixWorld); bhU.tanH.value = Math.tan(THREE.MathUtils.degToRad(fov / 2));
   const d = { disk: 1, diskB: 1, rIn: 3, rOut: 14, bgB: 0.55, stars: 1, inside: 0, inR: 0.6, tint: [1, 1, 1], flare: 0, fade: 1, swirl: 1, exposure: 1.25, ...opts };
   for (const k of ["disk", "diskB", "rIn", "rOut", "bgB", "stars", "inside", "inR", "flare", "fade", "swirl", "exposure"]) bhU[k].value = d[k];
-  bhU.tint.value.set(...d.tint); BH = { rt: RTS[d.res || "hi"], eht: d.res === "eht" };
+  bhU.tint.value.set(...d.tint); BH = { rt: RTS[d.res || "hi"], eht: d.res === "eht" }; bhU.pixAng.value = 2 * bhU.tanH.value / BH.rt.height;
 }
 
 // ================================================================ scene objects (world units vary by shot; noted inline)
@@ -202,11 +207,12 @@ function setGrid(t, amp, ph, holes = []) { const p = gridGeo.attributes.position
 const gasStream = makeTrail(w, [V3(9, 0.5, -2), V3(6, 0.3, 1), V3(3.5, 0.1, 3), V3(1.5, 0, 3.6), V3(-1, 0, 3.2)], 0.12, 0x9fc8ff, 0.7, 200);
 // wormhole tunnel
 const tunTex = (() => { const c = document.createElement("canvas"); c.width = 512; c.height = 512; const g = c.getContext("2d"); g.fillStyle = "#02030a"; g.fillRect(0, 0, 512, 512); const rr = mulberry32(77);
-  for (let i = 0; i < 900; i++) { const x = rr() * 512, y = rr() * 512, L = 20 + rr() * 140, hue = 190 + rr() * 90; g.strokeStyle = `hsla(${hue},90%,${50 + rr() * 30}%,${0.15 + rr() * 0.6})`; g.lineWidth = 0.6 + rr() * 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + L); g.stroke(); }
+  for (let i = 0; i < 520; i++) { const x = rr() * 512, y = rr() * 512, L = 20 + rr() * 140, hue = 190 + rr() * 90; g.strokeStyle = `hsla(${hue},80%,${50 + rr() * 25}%,${0.1 + rr() * 0.45})`; g.lineWidth = 0.6 + rr() * 1.8;
+    for (const oy of [0, -512]) { g.beginPath(); g.moveTo(x, y + oy); g.lineTo(x, y + oy + L); g.stroke(); } }   // drawn twice so the texture wraps without a gap
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + rr() * 0.6})`; g.fillRect(rr() * 512, rr() * 512, 1.5, 1.5 + rr() * 6); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 18); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 400, 64, 40, true), new THREE.MeshBasicMaterial({ map: tunTex, side: THREE.BackSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-tunnel.rotation.x = Math.PI / 2; w.scene.add(tunnel);
+const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 400, 64, 40, true), new THREE.MeshBasicMaterial({ map: tunTex, side: THREE.BackSide, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+tunnel.rotation.x = Math.PI / 2; tunnel.position.z = -203; w.scene.add(tunnel);   // starts 3 m ahead: no smeared bars at the screen edges
 // information bits (paradox)
 const bits = []; for (let i = 0; i < 24; i++) { const el = document.createElement("div"); bits.push(el); }
 
@@ -252,9 +258,9 @@ function render(t) {
     case "hook_stars": { w.sky.material.color.setRGB(0.3, 0.3, 0.33); look(V3(0, 0, 10), V3(0, 0, -50), 50);
       hs.forEach((s) => { s.visible = true; const off = s.userData.off * dur * 0.9; const f = clamp((lt - off) * 2); s.material.opacity = 1 - f; s.scale.setScalar(s.userData.k * (1 + 0.6 * Math.exp(-Math.pow((lt - off) * 4, 2)))); }); break; }
     case "hook_reveal": bhView(V3(0, lerp(4, 2.5, ease(k)), lerp(42, 30, ease(k))), V3(0, 0, 0), 40, { diskB: ease(clamp(lt / 1.8)) }); break;
-    case "hook_fall": { const d = loglerp(30, 7, easeIn(k)); bhView(V3(0, d * 0.1, d), V3(0, 0, 0), 50, { diskB: 1 }); break; }
+    case "hook_fall": { const d = loglerp(30, 9, ease(k)); bhView(V3(0, d * 0.1, d), V3(0, 0, 0), 50, { diskB: 1 }); break; }
     case "hook_spag": { bhView(V3(0, 0.4, 14), V3(0, 0, 0), 40, { disk: 0, bgB: 0.7 }); const s = 1 + 5 * easeIn(k);
-      youAt(V3(1.6, 0, 6), 0.7, [0, 0.4 + t * 0.2, Math.PI / 2]); you.scale.set(0.7 / Math.sqrt(s), 0.7 * s, 0.7 / Math.sqrt(s)); break; }
+      youAt(V3(1.6, 0, 6), 0.7, [0, 0.4 + lt * 0.06, Math.PI / 2]); you.scale.set(0.7 / Math.sqrt(s), 0.7 * s, 0.7 / Math.sqrt(s)); break; }
     case "hook_ton": { const d = lerp(10, 5.5, ease(k)); bhView(V3(0, lerp(1.4, 0.7, ease(k)), d), V3(0, 0, 0), 60, { diskB: 1.1 }); youAt(V3(0.55, 0.05, d - 1.6), 0.07, [0.3, 0.8 + t * 0.15, 0.25], 2); break; }
     case "hook_push": bhView(V3(lerp(6, 0, ease(k)), lerp(3.5, 1.6, ease(k)), lerp(36, 24, ease(k))), V3(0, 0, 0), 40, {}); break;
     // ------------------------------------------------ THE BIRTH
@@ -269,7 +275,7 @@ function render(t) {
       look(V3(0, 0.2, 4), V3(0, 0, 0), 40); break; }
     case "star_nova": { const f = easeOut(clamp(lt / (dur * 0.9))); setNova(lerp(0.2, 9, f), 1 - 0.5 * f); show(flash, coreGlow, starGlow); flash.scale.setScalar(lerp(4, 30, f)); flash.material.opacity = Math.max(0.25, Math.exp(-lt * 1.0)); starGlow.material.color.set(0xff9a50); starGlow.scale.setScalar(lerp(3, 22, f)); starGlow.material.opacity = 0.6 * (1 - 0.6 * f);
       coreGlow.scale.setScalar(1.2); coreGlow.position.set(0, 0, 0); look(V3(0, 0, lerp(12, 15, f)), V3(0, 0, 0), 50); break; }
-    case "neutron": { show(ns, nsGlow, beams); ns.scale.setScalar(0.5); nsGlow.scale.setScalar(4); beams.rotation.set(0.5, t * 2.5, 0.3); look(V3(0, 0.5, lerp(9, 8, k)), V3(0, 0, 0), 40);
+    case "neutron": { show(ns, nsGlow, beams); ns.scale.setScalar(0.5); nsGlow.scale.setScalar(4); beams.rotation.set(0.5, t * 1.2, 0.3); look(V3(0, 0.5, lerp(9, 8, k)), V3(0, 0, 0), 40);
       labAt(labs[0], W * 0.72, H * 0.45, on(S.s + 0.6), "NEUTRON STAR · ≈ 20 km WIDE", "34px", "#9fd8ff"); break; }
     case "star_bh": { const f = ease(clamp((lt - 0.3) / (dur * 0.7))); if (f < 0.5) { show(ns, nsGlow); ns.scale.setScalar(lerp(0.5, 0.05, f * 2)); nsGlow.scale.setScalar(lerp(4, 1, f * 2)); look(V3(0, 0.5, 8), V3(0, 0, 0), 40); }
       else bhView(V3(0, 0.6, lerp(60, 40, f)), V3(0, 0, 0), 40, { disk: 0, bgB: 0.7 }); break; }
@@ -339,7 +345,7 @@ function render(t) {
       if (S.shot === "spag") { youAt(V3(0, 0, 5), 0.6, [0, 0.4, Math.PI / 2]); you.scale.set(0.6 / Math.sqrt(s), 0.6 * s, 0.6 / Math.sqrt(s)); }
       else { show(stream); for (let j = 0; j < NST; j++) { const [u, a, b] = stBase[j]; const x = lerp(6, -0.5, (u + lt * 0.25) % 1); stPos.set([x, a * 0.06, 5 + b * 0.06 - (6 - x) * 0.4], j * 3); } stGeo.attributes.position.needsUpdate = true; }
       break; }
-    case "spag3": bhView(V3(0, 0.3, lerp(12, 4, easeIn(k))), V3(0, 0, 0), 50, { disk: 0, bgB: 1.25, fade: 1 - 0.7 * easeIn(clamp((k - 0.6) / 0.4)) }); break;
+    case "spag3": bhView(V3(0, 0.3, lerp(12, 5, ease(k))), V3(0, 0, 0), 50, { disk: 0, bgB: 1.25, fade: 1 - 0.7 * easeIn(clamp((k - 0.6) / 0.4)) }); break;
     // ------------------------------------------------ THE GIANT (Sgr A*-like; disc for the look)
     case "big_app": bhView(V3(lerp(-8, 0, ease(k)), lerp(4, 2.6, ease(k)), lerp(44, 34, ease(k))), V3(0, 0, 0), 40, {}); break;
     case "big_app2": { bhView(V3(0, 0.2, 30), V3(0, 0, 0), 30, { disk: 0, bgB: 0.75 }); const ppu = H / (2 * 30 * Math.tan(THREE.MathUtils.degToRad(15)));
@@ -348,8 +354,8 @@ function render(t) {
     case "big_disk": bhView(V3(Math.sin(t * 0.05) * 6, 3.2, 30), V3(0, 0, 0), 40, {}); break;
     case "big_disk2": bhView(V3(0, lerp(1, 5, ease(k)), 24), V3(0, 0, 0), 45, {}); break;
     case "big_disk3": bhView(V3(0, 2.2, 26), V3(0, 0, 0), 40, {}); labAt(labs[0], W * 0.22, H * 0.66, on(S.s + 1), "COMING TOWARD YOU", "30px", "#ffd60a"); labAt(labs[1], W * 0.78, H * 0.66, on(S.s + 1.4), "MOVING AWAY", "30px", "#ff8c3c"); break;
-    case "big_spin": bhView(V3(0, 9, 26), V3(0, 0, 0), 40, { swirl: 3 }); break;
-    case "big_ring": bhView(V3(0, 0.25, 1.55), V3(lerp(-1, -1.3, ease(k)), 0.25, 2.4), 85, { disk: 0, bgB: 1.3 }, V3(0, 1, 0)); break;
+    case "big_spin": bhView(V3(0, 9, 26), V3(0, 0, 0), 40, { swirl: 1.8 }); break;
+    case "big_ring": bhView(V3(0, 0, 1.6), V3(2, lerp(0.03, -0.03, ease(k)), lerp(1.16, 1.08, ease(k))), 62, { disk: 0, bgB: 1.3 }); break;
     case "big_time": case "big_time3": { const close = S.shot === "big_time3"; bhView(V3(0, close ? 1.1 : 1.5, close ? lerp(3.4, 2.6, ease(k)) : 26), V3(0, close ? -0.4 : 0, 0), close ? 75 : 40, { disk: 1, diskB: close ? 0.8 : 1, bgB: close ? 1.2 : 0.55 });
       const tau = lt * (close ? 1 : 1); const far = close ? lt * 3200 : lt * 1.8;
       labAt(labs[0], W * 0.22, H * 0.3, 1, `YOU  ${String(Math.floor(tau / 60)).padStart(2, "0")}:${String(Math.floor(tau % 60)).padStart(2, "0")}`, "42px", "#ffd60a");
@@ -367,9 +373,9 @@ function render(t) {
       if (S.shot !== "inside_sky") { youAt(V3(S.shot === "inside" ? 0.18 : -0.2, -0.04, r - 0.55), 0.05, [0.4, 0.7 + t * 0.1, 0.3], 2.5); youLook({ em: new THREE.Color(0.25, 0.08, 0.02) }); }
       if (S.shot === "inside3") labAt(labs[0], W * 0.5, H * 0.5, 1, `${Math.max(0, 60 - lt * 4).toFixed(0)} s`, "120px", "#ff8c3c");
       if (S.shot === "inside") labAt(labs[0], W * 0.5, H * 0.75, on(S.s + 1.5), "SPACE AND TIME SWAP", "40px", "#ffd60a"); break; }
-    case "single": { look(V3(0, 0, 10), V3(0, 0, 0), 40); w.sky.visible = false; show(coreGlow); coreGlow.position.set(0, 0, 0); coreGlow.scale.setScalar(0.6 + 0.2 * Math.sin(t * 5)); coreGlow.material.opacity = 0.5;
+    case "single": { look(V3(0, 0, 10), V3(0, 0, 0), 40); w.sky.visible = false; show(coreGlow); coreGlow.position.set(0, 0, 0); coreGlow.scale.setScalar(0.6 + 0.08 * Math.sin(t * 1.6)); coreGlow.material.opacity = 0.5;
       label(labs[0], V3(0, 0, 0), on(S.s + 1.2), 90, "?"); labs[0].style.fontSize = "120px"; labs[0].style.color = "#ffd60a"; break; }
-    case "wormhole": { show(tunnel); tunnel.material.map.offset.set(t * 0.05, -t * 0.3); look(V3(0, 0, 0), V3(0, 0, -10), 70); w.sky.visible = false; show(coreGlow); coreGlow.position.set(0, 0, -150); coreGlow.scale.setScalar(30);
+    case "wormhole": { show(tunnel); tunnel.material.map.offset.set(lt * 0.015, -lt * 0.09); look(V3(0, 0, 0), V3(0, 0, -10), 58); w.sky.visible = false; show(coreGlow); coreGlow.position.set(0, 0, -150); coreGlow.scale.setScalar(30);
       labAt(labs[0], W * 0.5, H * 0.75, on(S.s + 1.0), "ILLUSTRATION · HYPOTHETICAL", "26px", "#cfd8e0"); break; }
     case "paradox": { bhView(V3(0, 2, 18), V3(0, 0, 0), 40, { disk: 0, bgB: 0.7 }); for (let j = 0; j < 6; j++) { const ph = (lt * 0.35 + j / 6) % 1; const a = j * 1.05;
         labAt(labs[j], W * 0.5 + Math.cos(a) * lerp(700, 40, ph), H * 0.5 + Math.sin(a) * lerp(380, 25, ph), (1 - ph) * clamp(ph * 6), ["0", "1", "1", "0", "1", "0"][j], `${Math.round(lerp(60, 14, ph))}px`, "#9fd8ff"); }

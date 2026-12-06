@@ -268,20 +268,21 @@ def build(skip_music=False):
         a = S(c) - 0.05; b = S(CHAPTERS[j + 2][0]) - 0.05
         js.append(f'      tl.to("#pg{j}", {{ color: "#0b0d1a", backgroundColor: "#ffd60a", duration: 0.2 }}, {a:.3f}); tl.to("#pg{j}", {{ color: "rgba(255,255,255,.75)", backgroundColor: "rgba(0,0,0,.35)", duration: 0.2 }}, {b:.3f});')
     js.append('      tl.fromTo("#stage", { scale: 1.08 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 0);')
+    CALM = getattr(P_, "CALM", False)  # gentler flashes/leaks/shakes (motion-sensitive viewers; used by long4)
     big = {round(S(p) - 0.05, 3) for p in PAY.values()}
     for c in cuts[1:]:
         b = round(c, 3) in big
-        js.append(f'      tl.fromTo("#stage", {{ scale: {1.06 if b else 1.022} }}, {{ scale: 1, duration: {0.7 if b else 0.4}, ease: "power3.out", immediateRender: false }}, {c:.3f});')
+        js.append(f'      tl.fromTo("#stage", {{ scale: {(1.025 if CALM else 1.06) if b else (1.01 if CALM else 1.022)} }}, {{ scale: 1, duration: {0.7 if b else 0.4}, ease: "power3.out", immediateRender: false }}, {c:.3f});')
     for at in [S(RV)] + [S(c) for c, n in CHAPTERS[1:-1]] + [S(CHAPTERS[-1][0])]:
-        js.append(f'      tl.fromTo("#leak", {{ opacity: 0, x: -420 }}, {{ opacity: 0.75, x: -60, duration: 0.45, ease: "power2.out", immediateRender: false }}, {at - 0.3:.3f});')
+        js.append(f'      tl.fromTo("#leak", {{ opacity: 0, x: -420 }}, {{ opacity: {0.22 if CALM else 0.75}, x: -60, duration: 0.45, ease: "power2.out", immediateRender: false }}, {at - 0.3:.3f});')
         js.append(f'      tl.to("#leak", {{ opacity: 0, x: 380, duration: 0.9, ease: "power2.in" }}, {at + 0.15:.3f});')
-    js.append(f'      tl.fromTo("#flash", {{ opacity: 0.6 }}, {{ opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }}, {S(RV) + 0.25:.3f});')
-    for p in PAY.values(): js.append(f'      tl.fromTo("#flash", {{ opacity: 0.5 }}, {{ opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }}, {S(p):.3f});')
-    for at, amp in [(S(p), 18) for p in PAY.values()] + [(S(h) + 0.4, 14) for h in HIT.values()]:
+    js.append(f'      tl.fromTo("#flash", {{ opacity: {0.15 if CALM else 0.6} }}, {{ opacity: 0, duration: 0.6, ease: "power2.out", immediateRender: false }}, {S(RV) + 0.25:.3f});')
+    for p in PAY.values(): js.append(f'      tl.fromTo("#flash", {{ opacity: {0.15 if CALM else 0.5} }}, {{ opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }}, {S(p):.3f});')
+    for at, amp in [(S(p), 4 if CALM else 18) for p in PAY.values()] + [(S(h) + 0.4, 3 if CALM else 14) for h in HIT.values()]:
         rng = np.random.default_rng(int(at * 100)); x = at; a = amp
         for _ in range(10):
             dx, dy = rng.uniform(-1, 1, 2) * a
-            js.append(f'      tl.to("#stage", {{ x: {dx:.1f}, y: {dy:.1f}, scale: 1.05, duration: 0.045, ease: "none", immediateRender: false }}, {x:.3f});'); x += 0.045; a *= 0.78
+            js.append(f'      tl.to("#stage", {{ x: {dx:.1f}, y: {dy:.1f}, scale: {1.01 if CALM else 1.05}, duration: 0.045, ease: "none", immediateRender: false }}, {x:.3f});'); x += 0.045; a *= 0.78
         js.append(f'      tl.to("#stage", {{ x: 0, y: 0, scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }}, {x:.3f});')
 
     EXTRA = "".join(f'<div id="lab{j}" class="lab3d" data-layout-ignore></div>' for j in range(1, 9))

@@ -112,6 +112,7 @@ CHAPTERS = [("h1", None), ("w1", "THE BIRTH"), ("r1", "THE REAL ONES"), ("f1", "
 PAY = {"h1": "h2", "w1": "w5", "r1": "r7", "f1": "f5", "g1": "g8", "o1": "o3"}
 HIT = {"w1": "w4", "r1": "r6c", "g1": "g7"}
 REVEAL = "h2"
+CALM = True  # user found flashes/shakes dizzying
 SPARK = ["w9b", "r4", "r5", "g4", "o3b", "o3c"]
 RUMB = [("h3", 0.2, 0.2), ("f2", 0.3, 0.2), ("g9", 0.2, 0.2)]
 KEYW_EXTRA = """black hole holes light dark darkness horizon spaghetti spaghettification stretched gravity time freeze nothing

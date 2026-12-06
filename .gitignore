@@ -52,3 +52,10 @@ final_long/shorts3/work-*/
 final_long/shorts3/.*hf-transaction*/
 final_long/shorts3/*_upload_text.md
 final_long/shorts4/_*/
+
+# Private: the user's voice recordings and cloned voice-overs never go to GitHub
+voice/*
+!voice/README.md
+my_voice*.wav
+my_voice*.m4a
+my_voice*.mp3

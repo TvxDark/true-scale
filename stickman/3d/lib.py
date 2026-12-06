@@ -98,7 +98,7 @@ def face_material(name, skin, prefix):
 OUTFITS = {
     'dex': dict(skin='#f6f1e8', coat='#f2b21b', coat_rough=0.32, coat_coat=0.6, hair='spiky', hair_col='#1b1a1f', prefix='dex', shoes='#2a2622', pants='#1a1a1c'),
     'digger': dict(skin='#f2e9da', coat='#6b4a33', coat_rough=0.8, hair='flatcap', hair_col='#4a4f45', prefix='mus', shoes='#2b1f17', pants='#2c2a28', scarf='#8c2b2b'),
-    'undertaker': dict(skin='#e6e6ea', coat='#16161a', coat_rough=0.6, hair='tophat', hair_col='#0e0e10', prefix='mus', shoes='#0b0b0b', pants='#111'),
+    'undertaker': dict(skin='#e6e6ea', coat='#16161a', coat_rough=0.6, hair='tophat', hair_col='#0e0e10', prefix='mus', shoes='#0b0b0b', pants='#111111'),
 }
 
 class Char:

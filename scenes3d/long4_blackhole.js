@@ -381,7 +381,7 @@ function render(t) {
       else { show(earth.group, tokA); earth.group.position.set(-3.2, 0, 0); earth.spin(t * 0.1); setSunDir(V3(0.6, 0.3, 1)); tokA.position.set(3.2, 0, 0); tokA.scale.setScalar(1); faceCam(tokA); look(V3(0, 0, 12), V3(0, 0, 0), 40);
         labAt(labs[0], W * 0.5, H * 0.5, on(S.s + 0.8), "♥", "70px", "#ff5a7a"); } break; }
     case "end_q": { show(tokA, tokB); tokA.position.set(-4.5, 0, 0); tokA.scale.setScalar(0.4); tokB.position.set(3.5, 0, 0); tokB.scale.setScalar(2.8); faceCam(tokA); faceCam(tokB); look(V3(0, 0, 16), V3(0, 0, 0), 40);
-      labAt(labs[0], W * 0.27, H * 0.7, on(S.s + 0.4), "THE SMALL ONE", "38px", "#9fd8ff"); labAt(labs[1], W * 0.66, H * 0.82, on(S.s + 0.8), "THE GIANT", "38px", "#ffd60a"); break; }
+      labAt(labs[0], W * 0.27, H * 0.7, on(S.s + 0.4), "THE SMALL ONE", "38px", "#9fd8ff"); labAt(labs[1], W * 0.9, H * 0.5, on(S.s + 0.8), "THE GIANT", "38px", "#ffd60a"); break; }
     case "end_sub": bhView(V3(0, lerp(3, 1.8, ease(k)), lerp(34, 26, ease(k))), V3(0, 0, 0), 40, {}); break;
   }
   draw();

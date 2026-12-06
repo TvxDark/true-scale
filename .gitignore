@@ -27,3 +27,10 @@ research/
 AFTERHOUR_ANALYSIS.md
 UPLOAD.md
 final_long/*_upload_text.md
+
+# Private: the user's voice recordings and cloned voice-overs never go to GitHub
+voice/*
+!voice/README.md
+my_voice*.wav
+my_voice*.m4a
+my_voice*.mp3

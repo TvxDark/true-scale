@@ -1,27 +1,19 @@
-# Your voice → every video
+# Your voice → every video (kept PRIVATE)
 
-Put **one recording of your own voice** in this folder, named `my_voice` plus its file extension (`.m4a`, `.mp3`, `.wav` and others work).
-Every session (stickman, space and anything else) clones it for voice-overs.
+**Never commit voice recordings to this repo.** The user's voice is private.
+Audio files in this folder are git-ignored as a safety net.
 
-## Recording tips
-- 20–30 s, one take, reading any paragraph in the narrator energy you want in the videos.
-- Quiet room, no music or echo, phone about one hand away from your mouth.
+## How a session gets the voice
+The user attaches the recording directly in the chat of that session (in the Claude app).
+The session copies it to its private scratch folder, outside the repo, and uses it from there.
 
-## How to upload (phone or PC browser)
-1. Open https://github.com/tvxdark/true-scale in a browser (not the GitHub app; it can't upload).
-2. Tap the branch button (says `main`) → pick **`ccr-b9efd3cf-3o4pey`**.
-3. Open the **`voice`** folder → **Add file → Upload files** → choose your recording → **Commit changes**.
-4. Tell Claude "voice uploaded".
-
-## How any Claude session uses it
+## How a session uses it
 ```bash
-git fetch origin ccr-b9efd3cf-3o4pey
-git checkout origin/ccr-b9efd3cf-3o4pey -- voice/ stickman/3d/my_voice.py
 uv venv -p 3.11 ~/cbx && . ~/cbx/bin/activate
 uv pip install chatterbox-tts faster-whisper soundfile
 # script.txt = one sentence per line
-python stickman/3d/my_voice.py voice/my_voice.m4a script.txt out --speed 1.1
-# -> out/voice.wav + out/timing.json (word timings for captions)
+python stickman/3d/my_voice.py <path-to-attached-recording> script.txt <scratch-out-dir> --speed 1.1
+# -> voice.wav + timing.json (word timings for captions), both kept out of the repo
 ```
 
 Options:
@@ -29,5 +21,9 @@ Options:
 - `--exag`: energy, from 0.25 to 1.0.
 - `--cfg`: lower values give a punchier delivery.
 
+Recording tips for a better clone:
+- 15–30 s, one take, in the narrator energy you want.
+- Quiet room, phone about one hand away from your mouth.
+
 The engine is Chatterbox (Resemble AI). Its MIT licence allows commercial use, so it is fine for monetized videos.
-Only use your own voice, or a voice you have written permission for.
+Only clone the user's own voice.

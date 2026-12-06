@@ -18,8 +18,9 @@ Read `TOOLKIT.md` (tools and install) and `STYLE_GUIDE.md` (captions, pacing, co
    Write "scientists think" or "may" for hypotheses. Keep the source list for the description.
 3. **Write the script** with a hook in the first 2 seconds (see `STYLE_GUIDE.md`), then a beat or
    a visual change every 1.5-3 s, and a question or Part 2 tease at the end.
-4. **Voiceover.** Generate it with Kokoro (`long1/tts.py` shows how; see `TOOLKIT.md` for the voice and speed settings),
-   then get word timings (`.words.json` files in `audio/` show the format).
+4. **Voiceover.** Use the user's own cloned voice: follow the `my-voice` skill. It needs the user's private recording, attached in chat; never commit it.
+   Without the recording, generate the voice with Kokoro as a placeholder (`long1/tts.py` shows how; see `TOOLKIT.md` for the voice and speed settings).
+   Then get word timings (`.words.json` files in `audio/` show the format; `my_voice.py` writes its own in `timing.json`).
 5. **Shot list.** Split the script into shots with a start, an end and a camera/scene name
    (`long1/plan.py` -> `long1/shots.json` is the long-form example).
 6. **Scene code.** Copy the closest scene in `scenes3d/` (for example `long1_giants.js` for

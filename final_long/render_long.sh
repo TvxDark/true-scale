@@ -14,10 +14,12 @@ for i in $(seq 1 $N); do
   mv "${o%.mp4}.tmp.mp4" "$o"; echo "chunk $i/$N done $(date +%T)"
 done
 pkill -P $$ sleep
-cd $F; : > ${N_}parts.txt; ins=""; lab=""
-for i in $(seq 1 $N); do echo "file '${N_}_part$i.mp4'" >> ${N_}parts.txt; ins="$ins -i ${N_}_part$i.mp4"; lab="$lab[$((i-1)):a]"; done
+cd $F; : > ${N_}parts.txt; ins=""; lab=""; pre=""
+# each piece's AAC track carries a few ms of encoder padding at its end: trim every piece to its exact video length so the joins don't drift
+for i in $(seq 1 $N); do echo "file '${N_}_part$i.mp4'" >> ${N_}parts.txt; ins="$ins -i ${N_}_part$i.mp4"
+  d=$(ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 ${N_}_part$i.mp4); pre="$pre[$((i-1)):a]atrim=0:$(python3 -c "print($d/30)"),asetpts=PTS-STARTPTS[t$i];"; lab="$lab[t$i]"; done
 ffmpeg -v error -y -f concat -safe 0 -i ${N_}parts.txt -map 0:v -c:v copy ${N_}vid.mp4
-ffmpeg -v error -y $ins -filter_complex "${lab}concat=n=$N:v=0:a=1,aresample=192000,alimiter=limit=0.84:attack=2:release=60:level=false,aresample=48000[a]" -map "[a]" -c:a aac -b:a 192k ${N_}aud.m4a
+ffmpeg -v error -y $ins -filter_complex "${pre}${lab}concat=n=$N:v=0:a=1,aresample=192000,alimiter=limit=0.84:attack=2:release=60:level=false,aresample=48000[a]" -map "[a]" -c:a aac -b:a 192k ${N_}aud.m4a
 ffmpeg -v error -y -i ${N_}vid.mp4 -i ${N_}aud.m4a -map 0:v -map 1:a -c copy -movflags +faststart -shortest $OUT
 rm -f ${N_}vid.mp4 ${N_}aud.m4a ${N_}parts.txt
 ffprobe -v error -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of compact $OUT

@@ -21,11 +21,12 @@ fi
 p=$F/${N_}_part$i
 [ $n -eq 2 ] && L="a b"; [ $n -eq 4 ] && L="q1 q2 q3 q4"
 if [ $n -gt 1 ]; then
-  ok=1; : > $p.lst; ins=""; lab=""; j=0
-  for x in $L; do [ -s $p$x.mp4 ] || ok=0; echo "file '$p$x.mp4'" >> $p.lst; ins="$ins -i $p$x.mp4"; lab="$lab[$j:a]"; j=$((j+1)); done
+  ok=1; : > $p.lst; ins=""; lab=""; pre=""; j=0
+  for x in $L; do [ -s $p$x.mp4 ] || ok=0; echo "file '$p$x.mp4'" >> $p.lst; ins="$ins -i $p$x.mp4"
+    d=$([ -s $p$x.mp4 ] && ffprobe -v error -select_streams v -show_entries stream=nb_frames -of csv=p=0 $p$x.mp4 || echo 0); pre="$pre[$j:a]atrim=0:$(python3 -c "print($d/30)"),asetpts=PTS-STARTPTS[t$j];"; lab="$lab[t$j]"; j=$((j+1)); done   # trim AAC end padding so joins don't drift
   if [ $ok = 1 ]; then
     ffmpeg -v error -y -f concat -safe 0 -i $p.lst -map 0:v -c copy $p.v.mp4 &&
-    ffmpeg -v error -y $ins -filter_complex "${lab}concat=n=$n:v=0:a=1[a]" -map "[a]" -c:a aac -b:a 256k $p.a.m4a &&
+    ffmpeg -v error -y $ins -filter_complex "${pre}${lab}concat=n=$n:v=0:a=1[a]" -map "[a]" -c:a aac -b:a 256k $p.a.m4a &&
     ffmpeg -v error -y -i $p.v.mp4 -i $p.a.m4a -map 0:v -map 1:a -c copy $p.tmp.mp4 && mv $p.tmp.mp4 $p.mp4 && rm -f $p.v.mp4 $p.a.m4a && echo "chunk $i joined"
   fi
   rm -f $p.lst

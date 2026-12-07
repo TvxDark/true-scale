@@ -7,6 +7,8 @@ description: Make voice-overs in the user's OWN cloned voice (Chatterbox, MIT li
 
 The user wants **all** their videos (space, stickman and any others) voiced in their own cloned voice.
 
+> **Engine choice (Dec 2026):** the user listened to a Chatterbox clone of their voice and rejected it. They asked for OmniVoice (the VoiceStudio engine) with their clean 6 s clip. Use the OmniVoice recipe in `../space-video/references/voice.md` first; keep Chatterbox below as the commercial-safe fallback (the OmniVoice weights are non-commercial).
+
 ## Privacy (non-negotiable)
 - The user's recording is **private**. Never commit it to Git, or any audio made from it, and never upload it anywhere.
 - Keep the recording and every generated voice file in the session's scratch folder, outside the repo.
